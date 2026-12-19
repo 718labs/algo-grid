@@ -14,12 +14,28 @@ padding:10px 16px;font-size:.95rem;font-weight:600;cursor:pointer;min-height:48p
 #groups .chip{border-radius:10px;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}
 #groups .chip.active{background:var(--panel2);color:var(--accent);border-color:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
-main{display:grid;grid-template-columns:1fr;gap:0}
-@media(min-width:960px){main{grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start;
-grid-template-areas:"statement statement" "stage side" "code code"}
+main{display:grid;grid-template-columns:1fr;gap:0;
+grid-template-areas:"statement" "stage" "code" "side"}
 #statement-card{grid-area:statement}#stage-card{grid-area:stage}
-#side-card{grid-area:side;margin-top:12px;position:sticky;top:12px}
-#code-card{grid-area:code}}
+#side-card{grid-area:side}#code-card{grid-area:code}
+/* Debugger layout: visualization + variables + controls and the code
+   (highlighted executing line) must be visible at the same time while
+   stepping — no scrolling back and forth between them. */
+@media(min-width:1024px){main{grid-template-columns:minmax(0,1fr) 470px;gap:16px;align-items:start;
+grid-template-areas:"statement statement" "stage code" "side code"}
+#code-card{position:sticky;top:12px;height:calc(100vh - 24px);
+display:flex;flex-direction:column;margin-top:12px}
+#code-card #code{flex:1;min-height:0;overflow-y:auto}}
+@media(max-width:1023px){
+/* phone/tablet: step controls become a fixed bottom toolbar that
+   follows you; code is a bounded panel right under the stage with
+   internal vertical scroll, auto-centered on the executing line. */
+body{padding-bottom:84px}
+#stage-card .controls{position:fixed;left:0;right:0;bottom:0;z-index:50;
+background:var(--panel);border-top:1px solid var(--border);
+padding:8px 12px calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap}
+#stage-card .controls .speed{display:none}
+#code{max-height:52vh;overflow-y:auto}}
 details summary{cursor:pointer;font-size:1.15rem;font-weight:700;min-height:48px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tag-pill{font-size:.75rem;font-weight:700;background:var(--panel2);border:1px solid var(--border);color:var(--accent2);
 border-radius:999px;padding:3px 10px;text-transform:uppercase;letter-spacing:.05em}
@@ -184,7 +200,13 @@ text-align:center;margin:10px 0 0}
 .prob summary{font-size:1rem;min-height:48px}
 .teach-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
 .teach-table-wrap table{min-width:340px}
-#vars{margin-bottom:16px;overflow-x:auto}
+#vars-wrap{margin-top:12px}
+#vars-wrap h3{margin:4px 0 8px;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#vars{display:flex;flex-wrap:wrap;gap:6px}
+.var-chip{background:#141a24;border:1px solid var(--border);border-radius:8px;
+padding:6px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;word-break:break-word}
+.var-chip b{color:var(--muted);font-weight:600;margin-right:6px}
+.var-chip.changed{background:rgba(240,180,41,.25);border-color:var(--accent);color:#ffd97a;font-weight:700}
 .vars-t{width:100%}
 .vars-t th{text-align:left;white-space:nowrap}
 .vars-t td{text-align:left;word-break:break-word}

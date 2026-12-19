@@ -91,13 +91,19 @@ console.log('trick callouts + language structure OK');
 const fs = require('fs');
 const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
 const css = fs.readFileSync(__dirname + '/style.css', 'utf8');
+const appJs = fs.readFileSync(__dirname + '/app.js', 'utf8');
 assert.ok(html.includes('id="code-card"'), 'code lives in its own full-width card');
 assert.ok(!/id="side-card"[\s\S]*?id="code"/.test(html.split('id="code-card"')[0].split('id="side-card"')[1] || ''),
   'code is not inside the narrow side card');
-assert.ok(/grid-template-areas:[^}]*"code code"/.test(css), 'desktop: code spans full width');
+assert.ok(/grid-template-areas:[^}]*"stage code"/.test(css), 'desktop: stage beside code');
+assert.ok(/#code-card\{position:sticky/.test(css), 'desktop: code card sticky/follows scroll');
+assert.ok(/overflow-y:auto/.test(css), 'code panel internal vertical scroll');
+assert.ok(/position:fixed[^}]*bottom:0/.test(css), 'mobile: fixed step-control toolbar');
+assert.ok(appJs.includes('scrollHotLine'), 'executing line auto-scrolls into view in panel');
+assert.ok(appJs.includes("querySelector('.ln.hot')"), 'auto-scroll targets highlighted line');
 assert.ok(/#code\{[^}]*overflow-x:hidden/.test(css), 'code panel never scrolls horizontally');
 assert.ok(/#code \.ln\{[^}]*white-space:pre-wrap/.test(css), 'soft-wrap fallback, nothing clipped');
-assert.ok(html.includes('style.css?v=7') && html.includes('app.js?v=7'), 'assets cache-busted to v7');
+assert.ok(html.includes('style.css?v=8') && html.includes('app.js?v=8'), 'assets cache-busted to v8');
 for (const id of ['heaplearn', 'listlearn']) {
   const mod = MODULES.find(m => m.id === id).make();
   for (const [lang, code] of [['js', mod.code], ['py', mod.codePy]]) {

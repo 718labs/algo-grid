@@ -1787,8 +1787,17 @@ function stepLine(s,lang){if(s.lines&&s.lines[lang]!=null)return s.lines[lang];
 function varsHtml(vars,prevVars){
   if(!vars||!vars.length)return '<p class="aux-empty">—</p>';
   const prev={};(prevVars||[]).forEach(([n,v])=>prev[n]=v);
-  return '<table class="aux-t vars-t">'+vars.map(([n,v])=>
-    `<tr><th>${esc(n)}</th><td class="${prev[n]!==undefined&&prev[n]!==v?'changed':''}">${esc(v)}</td></tr>`).join('')+'</table>';
+  return vars.map(([n,v])=>
+    `<span class="var-chip${prev[n]!==undefined&&prev[n]!==v?' changed':''}"><b>${esc(n)}</b>${esc(v)}</span>`).join('');
+}
+/* Keep the executing line visible inside the code panel on every step:
+   scroll only the panel's own container (never jump the page), centering
+   the highlighted line. */
+function scrollHotLine(){
+  const codeEl=$('#code');if(!codeEl)return;
+  const hot=codeEl.querySelector('.ln.hot');if(!hot)return;
+  const target=hot.offsetTop-codeEl.clientHeight/2+hot.offsetHeight/2;
+  codeEl.scrollTo({top:Math.max(0,target),behavior:'smooth'});
 }
 const fmtArr=a=>'['+a.join(', ')+']';
 
@@ -2141,7 +2150,9 @@ function render(){const s=steps[idx];if(!s)return;
   $('#code').innerHTML=codeLines.map((ln,i)=>`<span class="ln${i===hotLine?' hot':''}">${esc(ln)||' '}</span>`).join('');
   const vw=$('#vars-wrap');if(vw){vw.hidden=!s.vars;
     if(s.vars)$('#vars').innerHTML=varsHtml(s.vars,idx>0?steps[idx-1].vars:null);}
-  const lt=$('#lang-toggle');if(lt)lt.hidden=moduleLangs(mod).length<2;}
+  const lt=$('#lang-toggle');if(lt)lt.hidden=moduleLangs(mod).length<2;
+  if(typeof requestAnimationFrame!=='undefined')requestAnimationFrame(scrollHotLine);
+  else scrollHotLine();}
 function rebuild(){stopPlay();const inp={};
   mod.inputs().forEach(f=>{if(f.type!=='button'){const el=$('#in-'+f.id);inp[f.id]=el?el.value:f.val;}});
   try{steps=mod.build(inp);}catch(e){steps=[{view:'',aux:'',out:[],explain:'Could not build with those inputs — check the format.',line:0}];}
