@@ -114,7 +114,7 @@ assert.ok(appJs.includes('scrollHotLine'), 'executing line auto-scrolls into vie
 assert.ok(appJs.includes("querySelector('.ln.hot')"), 'auto-scroll targets highlighted line');
 assert.ok(/#code\{[^}]*overflow-x:hidden/.test(css), 'code panel never scrolls horizontally');
 assert.ok(/#code \.ln\{[^}]*white-space:pre-wrap/.test(css), 'soft-wrap fallback, nothing clipped');
-assert.ok(html.includes('style.css?v=9') && html.includes('app.js?v=9'), 'assets cache-busted to v9');
+assert.ok(html.includes('style.css?v=10') && html.includes('app.js?v=10'), 'assets cache-busted to v10');
 for (const id of LEARN) {
   const mod = MODULES.find(m => m.id === id).make();
   for (const [lang, code] of [['js', mod.code], ['py', mod.codePy]]) {
