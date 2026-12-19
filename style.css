@@ -150,3 +150,10 @@ font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--muted);tran
 .bars .bar.cur{background:var(--accent);border-color:var(--accent)}
 .bars .bar.done{background:rgba(63,185,80,.45);border-color:var(--path)}
 .bars .bar.out{opacity:.35}
+
+/* sorting additions: counting/radix rows */
+.sort-label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;
+text-align:center;margin:10px 0 0}
+.buckets.radix{gap:4px;max-width:640px}
+.buckets.radix .bucket{min-height:38px;padding:4px 10px}
+.buckets.radix .bkey{padding:2px 9px}

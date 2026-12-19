@@ -143,12 +143,59 @@ function mergeSort(a){if(a.length<2)return[...a];const m=a.length>>1;
   const L=mergeSort(a.slice(0,m)),R=mergeSort(a.slice(m)),out=[];let i=0,j=0;
   while(i<L.length&&j<R.length)out.push(L[i]<=R[j]?L[i++]:R[j++]);
   return out.concat(L.slice(i),R.slice(j));}
+function bubbleSortStats(a){const x=[...a];let comparisons=0,swaps=0,passes=0;
+  for(let end=x.length-1;end>0;end--){passes++;let swapped=false;
+    for(let j=0;j<end;j++){comparisons++;
+      if(x[j]>x[j+1]){[x[j],x[j+1]]=[x[j+1],x[j]];swaps++;swapped=true;}}
+    if(!swapped)break;}
+  return{sorted:x,comparisons,swaps,passes};}
+const bubbleSort=a=>bubbleSortStats(a).sorted;
+function insertionSort(a){const x=[...a];
+  for(let i=1;i<x.length;i++){const key=x[i];let j=i-1;
+    while(j>=0&&x[j]>key){x[j+1]=x[j];j--;}
+    x[j+1]=key;}
+  return x;}
+function selectionSort(a){const x=[...a];
+  for(let i=0;i<x.length-1;i++){let m=i;
+    for(let j=i+1;j<x.length;j++)if(x[j]<x[m])m=j;
+    if(m!==i)[x[i],x[m]]=[x[m],x[i]];}
+  return x;}
+function heapSort(a){const x=[...a],n=x.length;
+  const down=(i,size)=>{for(;;){let m=i;const l=2*i+1,r=l+1;
+    if(l<size&&x[l]>x[m])m=l;if(r<size&&x[r]>x[m])m=r;
+    if(m===i)break;[x[i],x[m]]=[x[m],x[i]];i=m;}};
+  for(let i=(n>>1)-1;i>=0;i--)down(i,n);
+  for(let end=n-1;end>0;end--){[x[0],x[end]]=[x[end],x[0]];down(0,end);}
+  return x;}
+function countingSort(a){if(!a.length)return[];
+  const min=Math.min(...a),max=Math.max(...a),count=Array(max-min+1).fill(0);
+  a.forEach(v=>count[v-min]++);
+  for(let i=1;i<count.length;i++)count[i]+=count[i-1];
+  const out=Array(a.length);
+  for(let i=a.length-1;i>=0;i--){const v=a[i];out[--count[v-min]]=v;}
+  return out;}
+function radixSort(a){if(!a.length)return[];
+  const min=Math.min(...a),off=min<0?-min:0;
+  let x=a.map(v=>v+off);const max=Math.max(...x);
+  for(let exp=1;Math.floor(max/exp)>0;exp*=10){
+    const buckets=Array.from({length:10},()=>[]);
+    x.forEach(v=>buckets[Math.floor(v/exp)%10].push(v));
+    x=buckets.flat();}
+  return x.map(v=>v-off);}
+function shellSort(a){const x=[...a];
+  for(let gap=x.length>>1;gap>0;gap>>=1)
+    for(let i=gap;i<x.length;i++){const key=x[i];let j=i-gap;
+      while(j>=0&&x[j]>key){x[j+gap]=x[j];j-=gap;}
+      x[j+gap]=key;}
+  return x;}
 if(typeof module!=='undefined')module.exports={treeFromLevel,traversals,dijkstra,topoSort,
   twoPointer,slidingMax,binSearch,nextGreater,heapExtractAll,GRAPH,DAG,
   subsets,permutations,combinationSum,nQueens,wordSearch,genParens,
   hashKey,hashMapSim,trieNode,trieInsert,trieSearch,triePrefixWords,unionFindSim,
   numIslands,mergeIntervals,kadane,prefixSums,rangeSum,kmpLPS,kmpSearch,
-  lcaBST,lcaTree,isValidBST,searchRotated,quickSort,mergeSort};
+  lcaBST,lcaTree,isValidBST,searchRotated,quickSort,mergeSort,
+  bubbleSort,bubbleSortStats,insertionSort,selectionSort,heapSort,
+  countingSort,radixSort,shellSort};
 
 /* ---------- render helpers ---------- */
 function layoutTree(root){let x=0;const pos=new Map();let maxD=0;
@@ -239,8 +286,15 @@ kmp:{t:'KMP String Matching',tag:'Strings · Hard',body:`<p><b>Problem.</b> Find
 lca:{t:'Lowest Common Ancestor',tag:'Trees · Medium',body:`<p><b>Problem.</b> Find the deepest node that has both p and q in its subtree. In a <b>BST</b>, walk down: both smaller → go left, both larger → go right, otherwise this node is the split point and the answer. In a plain <b>binary tree</b>, recurse: a node whose left and right subtrees each report one target is the LCA.</p><p><b>Example.</b> In <code>6(2(0,4(3,5)),8(7,9))</code>, LCA(2,8) = 6 and LCA(3,5) = 4.</p><p><b>Recognize it:</b> distance between two nodes, \"first common manager\", tree queries. Ask whether it's a BST — that changes the solution.</p><p><b>Complexity:</b> BST O(h); general tree O(n) time, O(h) stack.</p>`},
 validatebst:{t:'Validate Binary Search Tree',tag:'Trees · Medium',body:`<p><b>Problem.</b> Check that every node satisfies the BST property against <b>all</b> its ancestors, not just its parent. Carry a (low, high) bound down the recursion, narrowing it at each step: going left caps the high bound, going right raises the low bound.</p><p><b>Example.</b> <code>5(1,4(3,6))</code> is invalid: 4 sits in 5's right subtree but 4 &lt; 5 — parent-only checks miss this.</p><p><b>Recognize it:</b> BST validation traps, range-bounded recursion, in-order-must-be-sorted alternative.</p><p><b>Complexity:</b> O(n) time, O(h) stack.</p>`},
 rotated:{t:'Search in Rotated Sorted Array',tag:'Binary Search · Medium',body:`<p><b>Problem.</b> A sorted array was rotated at some pivot, e.g. <code>[4,5,6,7,0,1,2]</code>. Binary search still works: at each mid, <b>one half is guaranteed sorted</b> — check whether the target lies inside that sorted half's range to decide which side to keep.</p><p><b>Example.</b> Target 0 in <code>[4,5,6,7,0,1,2]</code> → index 4.</p><p><b>Recognize it:</b> rotated arrays, find-minimum-in-rotated-array, any binary search where a monotonic half can be identified.</p><p><b>Complexity:</b> O(log n) time, O(1) space (with duplicates it can degrade to O(n)).</p>`},
-quicksort:{t:'Quicksort — Partition',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Pick a pivot, <b>partition</b> the range so smaller elements land left of it and larger right, then recurse on both sides. Lomuto partition keeps a boundary index: everything left of it is &lt; pivot. The pivot ends in its final sorted position after one pass.</p><p><b>Example.</b> Partitioning around the last element places it exactly where it belongs in the sorted array — then the two sides never interact again.</p><p><b>Recognize it:</b> quickselect (kth smallest) is partition without full recursion; in-place sorting; average-case speed.</p><p><b>Complexity:</b> O(n log n) average, O(n²) worst case (sorted input, bad pivots), O(log n) stack.</p>`},
-mergesort:{t:'Mergesort — Divide & Merge',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Split the array in half, sort each half recursively, then <b>merge</b> two sorted halves by repeatedly taking the smaller front element. The merge is where the work happens; the split is free.</p><p><b>Example.</b> Merging <code>[3,7]</code> and <code>[1,5]</code>: take 1, then 3, then 5, then 7.</p><p><b>Recognize it:</b> stable sort requirement, linked-list sorting (O(1) extra space there), count-inversions problems.</p><p><b>Complexity:</b> O(n log n) guaranteed, O(n) extra space, stable.</p>`},
+quicksort:{t:'Quicksort — Partition',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Pick a pivot, <b>partition</b> the range so smaller elements land left of it and larger right, then recurse on both sides. Lomuto partition keeps a boundary index: everything left of it is &lt; pivot. The pivot ends in its final sorted position after one pass.</p><p><b>Example.</b> Partitioning around the last element places it exactly where it belongs in the sorted array — then the two sides never interact again.</p><p><b>Recognize it:</b> quickselect (kth smallest) is partition without full recursion; in-place sorting; average-case speed.</p><p><b>Complexity:</b> best/average O(n log n), worst O(n²) (sorted input, bad pivots); O(log n) stack. <b>In-place</b> (aside from recursion), <b>not stable</b>.</p>`},
+mergesort:{t:'Mergesort — Divide & Merge',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Split the array in half, sort each half recursively, then <b>merge</b> two sorted halves by repeatedly taking the smaller front element. The merge is where the work happens; the split is free.</p><p><b>Example.</b> Merging <code>[3,7]</code> and <code>[1,5]</code>: take 1, then 3, then 5, then 7.</p><p><b>Recognize it:</b> stable sort requirement, linked-list sorting (O(1) extra space there), count-inversions problems.</p><p><b>Complexity:</b> best/average/worst O(n log n) guaranteed; O(n) extra space. <b>Stable</b>, <b>not in-place</b> for arrays.</p>`},
+bubble:{t:'Bubble Sort',tag:'Sorting · Easy',body:`<p><b>Problem.</b> Repeatedly sweep left to right, swapping any adjacent pair that is out of order. After each pass the largest remaining element has <b>bubbled</b> into its final slot at the end, so the sorted suffix grows by one. If a full pass makes <b>zero swaps</b>, the array is already sorted — stop early.</p><p><b>Example.</b> <code>[5,2,4,2,8,1,6]</code>: pass 1 ends with 8 home; the two 2s never cross, because equal neighbors are not swapped.</p><p><b>Recognize it:</b> teaching sorting, nearly-sorted data with early exit, "swap adjacent out-of-order pairs" phrasing. Rarely the right production choice.</p><p><b>Complexity:</b> best O(n) (sorted, one pass), average/worst O(n²). <b>Stable</b>, <b>in-place</b>, O(1) extra space.</p>`},
+insertion:{t:'Insertion Sort',tag:'Sorting · Easy',body:`<p><b>Problem.</b> Grow a <b>sorted prefix</b> one element at a time: lift the next value out as a key, shift larger prefix elements one slot right, and drop the key into the gap. Like sorting a hand of cards.</p><p><b>Example.</b> <code>[5,2,4,6,1,3]</code>: key 1 shifts 6, 4, 5, 2 right before landing at the front.</p><p><b>Recognize it:</b> nearly-sorted input (its superpower — few shifts), tiny arrays, online sorting as data arrives, the finishing pass inside hybrid sorts like Timsort/introsort.</p><p><b>Complexity:</b> best O(n) (sorted/nearly), average/worst O(n²). <b>Stable</b> (shift only strictly larger), <b>in-place</b>.</p>`},
+selection:{t:'Selection Sort',tag:'Sorting · Easy',body:`<p><b>Problem.</b> Each pass scans the unsorted remainder for its <b>minimum</b> and swaps it into the next slot of the sorted prefix. At most <b>one swap per pass</b> — at most n−1 swaps total, the fewest writes of any simple sort.</p><p><b>Example.</b> <code>[7,2,9,4,1,8,3]</code>: pass 1 finds 1 and swaps it with 7; pass 2 finds 2, already in place.</p><p><b>Recognize it:</b> writes are expensive (flash memory, wear leveling), or as the baseline every other sort is compared against. It never adapts: sorted input costs the same scans.</p><p><b>Complexity:</b> best/average/worst O(n²) comparisons, O(n) swaps. <b>Not stable</b> (the swap can jump an element over an equal), <b>in-place</b>.</p>`},
+heapsort:{t:'Heapsort',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Build a <b>max-heap</b> in the array itself, then repeatedly swap the root (the maximum) into the last slot of the shrinking heap and bubble the new root down. The sorted suffix grows from the right; the heap lives in the prefix — same array, two regions.</p><p><b>Example.</b> Heapify <code>[7,2,9,4,1,8,3]</code> puts 9 at the root; swap it home to the end, re-heapify the rest, repeat.</p><p><b>Recognize it:</b> guaranteed O(n log n) with O(1) extra space, priority-queue internals, top-K extraction. Loses to quicksort in practice on cache locality.</p><p><b>Complexity:</b> best/average/worst O(n log n). <b>Not stable</b>, <b>in-place</b>, O(1) extra space.</p>`},
+counting:{t:'Counting Sort',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Sort integers <b>without comparing them</b>: count how many times each value occurs, turn counts into <b>prefix sums</b> (each value's ending position), then place elements into an output array — scanning the input right-to-left so equal values keep their original order.</p><p><b>Example.</b> <code>[4,2,2,0,3,3,1,4]</code> with values in 0..4: counts [1,1,2,2,2], prefix [1,2,4,6,8] — the 0s end at position 1, the 1s at 2, and so on.</p><p><b>Recognize it:</b> small integer range (ages, grades, bytes), radix sort's subroutine, beating the O(n log n) comparison lower bound by using the values themselves as addresses. Useless when the range dwarfs n.</p><p><b>Complexity:</b> best/average/worst O(n+k) for range size k; O(n+k) space. <b>Stable</b>, <b>not in-place</b>.</p>`},
+radix:{t:'Radix Sort (LSD)',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Sort by one <b>digit at a time</b>, least significant first, using a stable bucket pass per digit. Stability is the engine: after the tens pass, numbers with equal tens retain the ones order from the previous pass — so after the last digit, the whole number is ordered.</p><p><b>Example.</b> <code>[170,45,75,90,802,24,45,66]</code>: ones pass → tens pass → hundreds pass → sorted, with the two 45s in original order.</p><p><b>Recognize it:</b> fixed-width integers/strings, huge n with bounded key length, suffix-array construction. Each pass is counting sort with k=10.</p><p><b>Complexity:</b> best/average/worst O(d·(n+b)) for d digits and base b=10; O(n+b) space. <b>Stable</b> (if each digit pass is), <b>not in-place</b>.</p>`},
+shell:{t:'Shell Sort',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Insertion sort, but first compare elements a <b>gap</b> apart: run gapped insertion passes with gap halving (n/2, n/4, …, 1). Big gaps move elements long distances early, so by the final gap-1 pass the array is nearly sorted — exactly where insertion sort is fast.</p><p><b>Example.</b> <code>[8,3,7,1,9,2,6,4]</code>: gap 4 sorts the subsequences [8,9], [3,2], [7,6], [1,4]; gap 2, then gap 1 finishes with few shifts.</p><p><b>Recognize it:</b> simple in-place sort much faster than insertion on medium arrays, embedded systems, "improve insertion sort" interview prompts. Gap sequence choice is the research question.</p><p><b>Complexity:</b> halving gaps: worst O(n²), average roughly O(n^1.3) in practice (better sequences prove ~O(n^1.5) worst). <b>Not stable</b>, <b>in-place</b>.</p>`},
 };
 
 /* ---------- tree modules ---------- */
@@ -866,6 +920,9 @@ function wordSearchModule(){return{inputs:()=>[
     if(r<0||c<0||r>=R||c>=C||seen.has(r+','+c)||grid[r][c]!==word[i])return false;
     seen.add(r+','+c);path.push([r,c]);
     snap(`Match '${word[i]}' at (${r},${c}) — mark visited, path is now "${word.slice(0,i+1)}". ${i+1<word.length?`Look for '${word[i+1]}' in the 4 neighbors.`:'That was the last letter.'}`,4,{cur:[r,c]});
+    if(i+1===word.length){found=true;
+      snap(`All ${word.length} letters matched — "${word}" traced through ${path.map(p=>`(${p[0]},${p[1]})`).join(' → ')}.`,2,{cur:[r,c]});
+      return true;}
     const dirs=[[1,0,'down'],[-1,0,'up'],[0,1,'right'],[0,-1,'left']];
     for(const[dr,dc,name]of dirs){
       const nr=r+dr,nc=c+dc;
@@ -1385,10 +1442,20 @@ function rotatedModule(){return{inputs:()=>[
   snap(null,`Range empty — ${t} is not present.`,0,[]);
   steps[steps.length-1].out=['not found'];
   return steps;}};}
-function barsHtml(a,st={}){const max=Math.max(...a,1);
+function barsHtml(a,st={}){const max=Math.max(...a.filter(v=>v!=null),1);
   return'<div class="bars">'+a.map((v,i)=>{
-    const cls=i===st.cur?'cur':st.done&&st.done.has(i)?'done':st.win&&st.win.has(i)?'win':st.out&&st.out.has(i)?'out':'';
-    return`<div class="barcol"><span class="barval">${v}</span><div class="bar ${cls}" style="height:${Math.max(v/max*150,8)}px"></div><span class="baridx">${i}</span></div>`;}).join('')+'</div>';}
+    const cls=i===st.cur||(st.curSet&&st.curSet.has(i))?'cur':st.done&&st.done.has(i)?'done':st.win&&st.win.has(i)?'win':st.out&&st.out.has(i)?'out':'';
+    return`<div class="barcol"><span class="barval">${v==null?'·':v}</span><div class="bar ${cls}" style="height:${v==null?8:Math.max(v/max*150,8)}px"></div><span class="baridx">${i}</span></div>`;}).join('')+'</div>';}
+const parseSort=(s,def,lo,hi)=>parseNums(s,def).slice(0,9)
+  .map(v=>Math.max(lo,Math.min(hi,Math.round(v))));
+const sortInputs=(def,label)=>()=>[
+  {id:'arr',label:label||'Array',val:def},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}];
+const sortRandomize=gen=>function(){const el=$('#in-arr');
+  if(el)el.value=gen().join(',');rebuild();};
+const randDup=(n,lo,hi)=>()=>Array.from({length:n},()=>rnd(lo,hi));
+const counterAux=pairs=>tableHtml(['',''],pairs.map(([k,v])=>[{v:k},{v}]));
+const idxRange=(a,b)=>{const s=new Set();for(let i=a;i<=b;i++)s.add(i);return s;};
 function quicksortModule(){return{inputs:()=>[
   {id:'arr',label:'Array',val:'7,2,9,4,1,8,3,6'},
   {id:'rand',label:'',type:'button',val:'🎲 Random'}],
@@ -1402,8 +1469,9 @@ function quicksortModule(){return{inputs:()=>[
   '  swap(a[i], a[hi])  // pivot lands home',
   '  quicksort(lo, i-1); quicksort(i+1, hi)'],
  build(inp){const a=parseNums(inp.arr,[7,2,9,4,1,8,3,6]).slice(0,10),steps=[],done=new Set();
+  let cmp=0,swp=0;
   const snap=(st,explain,line,aux)=>steps.push({view:barsHtml(a,{done:new Set(done),...st}),
-    aux:aux||'<p class="aux-empty">—</p>',out:done.size?[...done].sort((x,y)=>x-y).map(i=>a[i]):[],explain,line});
+    aux:(aux||'')+counterAux([['comparisons',cmp],['swaps',swp]]),out:done.size?[...done].sort((x,y)=>x-y).map(i=>a[i]):[],explain,line});
   snap({},'Quicksort: partition around a pivot so it lands in its final position, then recurse on each side independently. Green = already home forever.',0);
   (function qs(lo,hi){if(lo>hi)return;
     if(lo===hi){done.add(lo);snap({cur:lo},`Single element ${a[lo]} at index ${lo} — trivially sorted, it is home.`,5);return;}
@@ -1411,13 +1479,13 @@ function quicksortModule(){return{inputs:()=>[
     const win=new Set();for(let k=lo;k<=hi;k++)win.add(k);
     snap({cur:hi,win},`Partition [${lo}..${hi}] around pivot ${pivot} (last element). Boundary i=${i}: everything in [${lo}..i) is < ${pivot}. Scan j from ${lo} to ${hi-1}.`,1,
       tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i}],[{v:'range'},{v:`[${lo}..${hi}]`}]]));
-    for(let j=lo;j<hi;j++){
-      if(a[j]<pivot){if(i!==j)[a[i],a[j]]=[a[j],a[i]];
+    for(let j=lo;j<hi;j++){cmp++;
+      if(a[j]<pivot){if(i!==j){[a[i],a[j]]=[a[j],a[i]];swp++;}
         snap({cur:j,win},`a[${j}]=${a[i]} < pivot ${pivot} — swap it across the boundary to index ${i}, advance i to ${i+1}.`,3,
           tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i+1}]]));i++;}
       else snap({cur:j,win},`a[${j}]=${a[j]} ≥ pivot ${pivot} — leave it on the right side, boundary stays at ${i}.`,3,
         tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i}]]));}
-    [a[i],a[hi]]=[a[hi],a[i]];done.add(i);
+    if(i!==hi)swp++;[a[i],a[hi]]=[a[hi],a[i]];done.add(i);
     snap({cur:i},`Swap pivot into index ${i}. ${pivot} is now in its final sorted position — everything left is smaller, everything right is larger. Recurse on [${lo}..${i-1}] and [${i+1}..${hi}]; they never interact again.`,4);
     qs(lo,i-1);qs(i+1,hi);
   })(0,a.length-1);
@@ -1435,9 +1503,9 @@ function mergesortModule(){return{inputs:()=>[
   '  merge: repeatedly take smaller front of L, R',
   '  append whichever half remains'],
  build(inp){const orig=parseNums(inp.arr,[7,2,9,4,1,8,3,6]).slice(0,10),steps=[];
-  let a=[...orig];
+  let a=[...orig],cmp=0,writes=0;
   const snap=(st,explain,line,aux,out)=>steps.push({view:barsHtml(a,st),
-    aux:aux||'<p class="aux-empty">—</p>',out:out||[],explain,line});
+    aux:(aux||'')+counterAux([['comparisons',cmp],['writes',writes]]),out:out||[],explain,line});
   snap({},'Mergesort: split until single elements (trivially sorted), then merge pairs of sorted runs. The split is free; merging is the work. Watch segments turn green as they become sorted runs.',0);
   const sortedSegs=[];
   (function ms(lo,hi){ // sorts a[lo..hi] inclusive
@@ -1450,14 +1518,14 @@ function mergesortModule(){return{inputs:()=>[
     let i=0,j=0;
     snap({win},`Merge sorted halves L=[${L.join(', ')}] and R=[${R.join(', ')}]: repeatedly take the smaller front element.`,2,
       tableHtml(['L','R','merged'],[[{v:L.join(' ')||'—'},{v:R.join(' ')||'—'},{v:'—'}]]));
-    while(i<L.length&&j<R.length){
-      const takeL=L[i]<=R[j];const v=takeL?L[i++]:R[j++];merged.push(v);
+    while(i<L.length&&j<R.length){cmp++;
+      const takeL=L[i]<=R[j];const v=takeL?L[i++]:R[j++];merged.push(v);writes++;
       a.splice(lo,merged.length,...merged);
       snap({cur:lo+merged.length-1,win},
         `Fronts: L=${i<=L.length?L[i- (takeL?1:0)]:'—'} vs R=${R[j-(takeL?0:1)]} — take ${v} from ${takeL?'L':'R'}${takeL&&L[i-1]===R[j]?' (tie goes left: that is what makes mergesort stable)':''}. Merged so far: [${merged.join(', ')}].`,2,
         tableHtml(['L left','R left','merged'],[[{v:L.slice(i).join(' ')||'—'},{v:R.slice(j).join(' ')||'—'},{v:merged.join(' ')}]]));}
     const rest=L.slice(i).concat(R.slice(j));
-    rest.forEach(v=>merged.push(v));
+    rest.forEach(v=>{merged.push(v);writes++;});
     a.splice(lo,hi-lo+1,...merged);
     const done=new Set();for(let k=lo;k<=hi;k++)done.add(k);
     snap({done},rest.length?`One half exhausted — append the rest [${rest.join(', ')}] wholesale. Segment [${lo}..${hi}] is now sorted: [${merged.join(', ')}].`
@@ -1465,6 +1533,205 @@ function mergesortModule(){return{inputs:()=>[
   })(0,a.length-1);
   const all=new Set(a.map((_,i)=>i));
   snap({done:all},`Sorted: [${a.join(', ')}]. Guaranteed O(n log n) — log n levels, O(n) merge work per level — at the cost of O(n) extra space.`,2,null,[...a]);
+  return steps;}};}
+
+function bubbleModule(){return{inputs:sortInputs('5,2,4,2,8,1,6'),
+ auxTitle:'Bubble state',
+ randomize:sortRandomize(randDup(8,1,9)),
+ code:['for end = n-1 down to 1:',
+  '  swapped = false',
+  '  for j in 0..end-1:',
+  '    if a[j] > a[j+1]: swap; swapped = true',
+  '  if !swapped: break  // early exit'],
+ build(inp){const a=parseSort(inp.arr,[5,2,4,2,8,1,6],1,99),steps=[],done=new Set();
+  let cmp=0,swp=0,pass=0;
+  const snap=(st,explain,line,out)=>steps.push({view:barsHtml(a,{done:new Set(done),...st}),
+    aux:counterAux([['pass',pass||'—'],['comparisons',cmp],['swaps',swp]]),
+    out:out||[...done].sort((x,y)=>x-y).map(i=>a[i]),explain,line});
+  snap({},'Bubble sort: sweep left to right swapping out-of-order neighbors. Each pass bubbles the largest remaining value into the green suffix. Equal neighbors never swap — that is what makes it stable.',0);
+  outer:
+  for(let end=a.length-1;end>0;end--){pass++;let swapped=false;
+    snap({win:idxRange(0,end)},`Pass ${pass}: compare adjacent pairs in [0..${end}]. Whatever is largest in this range will end the pass at index ${end}.`,1);
+    for(let j=0;j<end;j++){cmp++;
+      if(a[j]>a[j+1]){const x=a[j],y=a[j+1];[a[j],a[j+1]]=[y,x];swp++;swapped=true;
+        snap({curSet:new Set([j,j+1])},`${x} > ${y} — out of order, swap them. The larger value keeps bubbling right.`,3);}
+      else snap({curSet:new Set([j,j+1])},`${a[j]} ≤ ${a[j+1]} — already in order${a[j]===a[j+1]?' (equal: no swap, stability preserved)':''}, move on.`,3);}
+    done.add(end);
+    if(!swapped){for(let i=0;i<end;i++)done.add(i);
+      snap({},`Pass ${pass} made zero swaps — every adjacent pair is in order, so the whole array is sorted. Early exit: no need for the remaining ${end-1} pass${end-1===1?'':'es'}. This is bubble sort's O(n) best case.`,4);
+      break outer;}
+    snap({cur:end},`Pass ${pass} done: ${a[end]} is home at index ${end} and never moves again. Sorted suffix is green.`,0);}
+  for(let i=0;i<a.length;i++)done.add(i);
+  snap({},`Sorted: [${a.join(', ')}] in ${pass} pass${pass===1?'':'es'}, ${cmp} comparisons, ${swp} swaps.`,4,[...a]);
+  return steps;}};}
+function insertionModule(){return{inputs:sortInputs('5,2,4,6,1,3,3'),
+ auxTitle:'Insertion state',
+ randomize:sortRandomize(randDup(8,1,9)),
+ code:['for i in 1..n-1:',
+  '  key = a[i]; j = i-1',
+  '  while j>=0 and a[j] > key:',
+  '    a[j+1] = a[j]; j--   // shift right',
+  '  a[j+1] = key'],
+ build(inp){const a=parseSort(inp.arr,[5,2,4,6,1,3,3],1,99),steps=[];
+  let cmp=0,shifts=0;
+  const snap=(st,explain,line,out)=>steps.push({view:barsHtml(a,st),
+    aux:counterAux([['comparisons',cmp],['shifts',shifts]]),
+    out:out||[],explain,line});
+  snap({done:new Set([0])},'Insertion sort: the green prefix is always sorted. Lift the next value out as a key, shift larger prefix elements right, drop the key in the gap. A single element is trivially sorted.',0);
+  for(let i=1;i<a.length;i++){const key=a[i];let j=i-1;
+    a[i]=null;
+    snap({cur:i,done:idxRange(0,i-1)},`Lift key ${key} out of index ${i} (the · is the hole). Now shift every prefix element larger than ${key} one slot right.`,1);
+    while(j>=0){cmp++;
+      if(a[j]>key){a[j+1]=a[j];a[j]=null;shifts++;
+        snap({cur:j,done:idxRange(0,i-1)},`${a[j+1]} > key ${key} — shift ${a[j+1]} right into the hole. Hole moves to index ${j}.`,3);j--;}
+      else{snap({cur:j,done:idxRange(0,i-1)},`${a[j]} ≤ key ${key} — stop here. Everything left of index ${j+1} is ≤ ${key}, everything shifted is > ${key}.`,2);break;}}
+    a[j+1]=key;
+    snap({cur:j+1,done:idxRange(0,i)},`Drop key ${key} into index ${j+1}. Sorted prefix is now [${a.slice(0,i+1).join(', ')}]${j+1===i?' — it was already in place, zero shifts: nearly-sorted input is where insertion sort shines':''}.`,4);}
+  snap({done:idxRange(0,a.length-1)},`Sorted: [${a.join(', ')}] with ${cmp} comparisons and ${shifts} shifts. On nearly-sorted data both counts collapse toward n — that is why hybrid sorts finish small runs with insertion sort.`,4,[...a]);
+  return steps;}};}
+function selectionModule(){return{inputs:sortInputs('7,2,9,4,1,8,3'),
+ auxTitle:'Selection state',
+ randomize:sortRandomize(()=>shuffle([1,2,3,4,5,6,7,8,9]).slice(0,8)),
+ code:['for i in 0..n-2:',
+  '  m = argmin(a[i..n-1])  // scan for minimum',
+  '  swap(a[i], a[m])       // at most one swap'],
+ build(inp){const a=parseSort(inp.arr,[7,2,9,4,1,8,3],1,99),steps=[],done=new Set();
+  let cmp=0,swp=0;
+  const snap=(st,explain,line,out)=>steps.push({view:barsHtml(a,{done:new Set(done),...st}),
+    aux:counterAux([['comparisons',cmp],['swaps',swp]]),
+    out:out||[...done].sort((x,y)=>x-y).map(i=>a[i]),explain,line});
+  snap({},'Selection sort: scan the unsorted remainder for its minimum, swap it into the next green slot. One swap per pass at most — but the scan never gets shorter than the remainder, sorted or not.',0);
+  for(let i=0;i<a.length-1;i++){let m=i;
+    snap({cur:i,win:idxRange(i,a.length-1)},`Pass ${i+1}: find the minimum of [${a.slice(i).join(', ')}] to fill index ${i}. Current candidate: ${a[m]} at index ${m}.`,1);
+    for(let j=i+1;j<a.length;j++){cmp++;
+      if(a[j]<a[m]){const old=m;m=j;
+        snap({cur:m,win:new Set([old])},`a[${j}]=${a[j]} beats candidate ${a[old]} — new minimum candidate at index ${m}.`,1);}
+      else snap({cur:j,win:new Set([m])},`a[${j}]=${a[j]} ≥ candidate ${a[m]} — candidate stands.`,1);}
+    if(m!==i){[a[i],a[m]]=[a[m],a[i]];swp++;done.add(i);
+      snap({cur:i},`Minimum is ${a[i]} — swap it into index ${i} (the displaced ${a[m]} goes back into the remainder). That is the pass's only swap.`,2);}
+    else{done.add(i);
+      snap({cur:i},`Minimum ${a[i]} is already at index ${i} — no swap needed this pass.`,2);}}
+  done.add(a.length-1);
+  snap({},`Sorted: [${a.join(', ')}] with ${cmp} comparisons but only ${swp} swaps — writes are minimal, comparisons are not. Sorted input would cost the exact same ${a.length*(a.length-1)/2} comparisons.`,2,[...a]);
+  return steps;}};}
+function heapsortModule(){return{inputs:sortInputs('7,2,9,4,1,8,3'),
+ auxTitle:'Heapsort state',
+ randomize:sortRandomize(()=>shuffle([1,2,3,4,5,6,7,8,9]).slice(0,8)),
+ code:['build max-heap: bubbleDown from last parent',
+  'for end = n-1 down to 1:',
+  '  swap(a[0], a[end])  // max goes home',
+  '  bubbleDown(0) within a[0..end-1]'],
+ build(inp){const a=parseSort(inp.arr,[7,2,9,4,1,8,3],1,99),steps=[],done=new Set();
+  let cmp=0,swp=0,heapSize=a.length;
+  const snap=(st,explain,line,out)=>steps.push({
+    view:barsHtml(a,{done:new Set(done),...st})+heapView(a.slice(0,heapSize),{cur:st.cur,frontier:st.frontier||[]}),
+    aux:counterAux([['heap size',heapSize],['comparisons',cmp],['swaps',swp]]),
+    out:out||[...done].sort((x,y)=>x-y).map(i=>a[i]),explain,line});
+  const down=(i,size,line)=>{for(;;){let m=i;const l=2*i+1,r=l+1;
+    if(l<size){cmp++;if(a[l]>a[m])m=l;}
+    if(r<size){cmp++;if(a[r]>a[m])m=r;}
+    if(m===i){snap({cur:i,frontier:[l,r].filter(x=>x<size)},`${a[i]} ≥ its children within the heap — heap property holds at index ${i}.`,line);break;}
+    snap({cur:i,frontier:[l,r].filter(x=>x<size)},`Larger child is ${a[m]} at index ${m}, bigger than parent ${a[i]} — swap them so the parent is the max of the three.`,line);
+    [a[i],a[m]]=[a[m],a[i]];swp++;i=m;}};
+  snap({},'Heapsort: first rearrange the array into a max-heap (every parent ≥ its children, maximum at index 0), then repeatedly move the root into the green suffix. Bars and tree below are the same array.',0);
+  for(let i=(a.length>>1)-1;i>=0;i--){
+    snap({cur:i,frontier:[2*i+1,2*i+2].filter(x=>x<a.length)},`Build phase: bubble down from index ${i} (value ${a[i]}). Leaves need nothing; start at the last parent.`,0);
+    down(i,a.length,0);}
+  snap({cur:0},`Max-heap built: [${a.join(', ')}]. Maximum ${a[0]} sits at the root. Now extract it, again and again.`,0);
+  for(let end=a.length-1;end>0;end--){
+    [a[0],a[end]]=[a[end],a[0]];swp++;heapSize=end;done.add(end);
+    snap({cur:end},`Swap root ${a[end]} into index ${end} — it is home forever. The heap shrinks to the first ${end} elements; displaced ${a[0]} at the root probably violates heap order.`,2);
+    down(0,end,3);}
+  done.add(0);heapSize=0;
+  snap({},`Sorted: [${a.join(', ')}] with ${cmp} comparisons and ${swp} swaps, O(1) extra space — the heap and the sorted output share one array.`,1,[...a]);
+  return steps;}};}
+function countingModule(){return{inputs:sortInputs('4,2,2,0,3,3,1,4','Array (values 0–9)'),
+ auxTitle:'Counting state',
+ randomize:sortRandomize(randDup(8,0,6)),
+ code:['count[v]++ for each v        // tally',
+  'count = prefix sums of count // end positions',
+  'for v in reversed(a):        // right-to-left = stable',
+  '  out[--count[v]] = v'],
+ build(inp){const a=parseSort(inp.arr,[4,2,2,0,3,3,1,4],0,9),steps=[];
+  const k=Math.max(...a)+1,count=Array(k).fill(0),out=Array(a.length).fill(null);
+  let writes=0;
+  const view=(cur,countCur,outDone)=>barsHtml(a,{cur})+
+    '<p class="sort-label">count[value]</p>'+arrHtml(count,{cur:countCur})+
+    '<p class="sort-label">output</p>'+arrHtml(out.map(v=>v==null?'·':v),{done:outDone});
+  const snap=(v,explain,line,outChips)=>steps.push({view:v,
+    aux:counterAux([['comparisons',0],['range k',k],['placements',writes]]),
+    out:outChips||[],explain,line});
+  snap(view(null,null,new Set()),`Counting sort never compares two elements. Values live in 0..${k-1}, so each value is its own address in a count array of size k=${k}. Three phases: tally, prefix sums, placement.`,0);
+  a.forEach((v,i)=>{count[v]++;
+    snap(view(i,v,new Set()),`Tally a[${i}]=${v}: count[${v}] becomes ${count[v]}.`,0);});
+  snap(view(null,null,new Set()),`Counts: [${count.join(', ')}] — ${count.map((c,v)=>`${c}×${v}`).join(', ')}. Now prefix sums turn counts into ending positions.`,1);
+  for(let v=1;v<k;v++){count[v]+=count[v-1];
+    snap(view(null,v,new Set()),`count[${v}] += count[${v-1}] → ${count[v]}. Meaning: values ≤ ${v} fill the first ${count[v]} output slots, so ${v}s end at index ${count[v]-1}.`,1);}
+  const placed=new Set();
+  for(let i=a.length-1;i>=0;i--){const v=a[i];count[v]--;out[count[v]]=v;writes++;placed.add(count[v]);
+    snap(view(i,v,new Set(placed)),`Place a[${i}]=${v}: decrement count[${v}] to ${count[v]}, write ${v} at output[${count[v]}]. Scanning right-to-left means the later ${v} lands in the later slot — equal values keep their order (stable).`,3);}
+  steps.push({view:barsHtml(out,{done:idxRange(0,out.length-1)}),
+    aux:counterAux([['comparisons',0],['range k',k],['placements',writes]]),
+    out:[...out],
+    explain:`Sorted: [${out.join(', ')}] with zero comparisons — O(n+k) total. The catch: k must stay small. Values spanning millions would need a count array of millions, mostly zeros.`,line:3});
+  return steps;}};}
+function radixModule(){return{inputs:sortInputs('170,45,75,90,802,24,45,66','Array (values 0–999)'),
+ auxTitle:'Radix state',
+ randomize:sortRandomize(randDup(8,10,99)),
+ code:['for digit in ones, tens, hundreds…:',
+  '  buckets = 10 empty queues',
+  '  for v in a: buckets[digitOf(v)].push(v)',
+  '  a = concat(buckets)  // stable collect'],
+ build(inp){let a=parseSort(inp.arr,[170,45,75,90,802,24,45,66],0,999),steps=[];
+  const max=Math.max(...a);let writes=0,pass=0;
+  const digitName=['ones','tens','hundreds','thousands'];
+  const bucketsHtml=(buckets,hot)=>'<div class="buckets radix">'+buckets.map((b,d)=>
+    `<div class="bucket${d===hot?' hot':''}"><span class="bidx">${d}</span>${b.length?b.map(v=>`<span class="bkey">${v}</span>`).join('<span class="arrow">→</span>'):'<span class="aux-empty">empty</span>'}</div>`).join('')+'</div>';
+  const snap=(view,explain,line,out)=>steps.push({view,
+    aux:counterAux([['comparisons',0],['digit pass',pass||'—'],['placements',writes]]),
+    out:out||[],explain,line});
+  snap(barsHtml(a,{}),`Radix sort (LSD): sort by the ones digit, then tens, then hundreds — each pass a stable bucket sort. Stability carries the previous digit's order forward, so the last pass leaves the full numbers sorted. Max is ${max}, so ${String(max).length} pass${String(max).length===1?'':'es'}.`,0);
+  for(let exp=1,p=0;Math.floor(max/exp)>0;exp*=10,p++){pass++;
+    const buckets=Array.from({length:10},()=>[]);
+    snap(barsHtml(a,{})+bucketsHtml(buckets,null),`Pass ${pass}: bucket by the ${digitName[p]||'next'} digit. Each number joins the queue for its digit — first in, first out, which is what makes the pass stable.`,1);
+    a.forEach((v,i)=>{const d=Math.floor(v/exp)%10;buckets[d].push(v);writes++;
+      snap(barsHtml(a,{cur:i})+bucketsHtml(buckets,d),`${v}: ${digitName[p]||''} digit is ${d} — enqueue ${v} in bucket ${d}, behind ${buckets[d].length>1?buckets[d][buckets[d].length-2]:'nothing'}.`,2);});
+    a=buckets.flat();
+    snap(barsHtml(a,{win:idxRange(0,a.length-1)}),`Collect buckets 0→9 in order: [${a.join(', ')}]. Now sorted by the last ${p+1} digit${p?'s':''}${Math.floor(max/(exp*10))>0?` — and within equal ${digitName[p]} digits, the previous order survived intact`:''}.`,3);}
+  snap(barsHtml(a,{done:idxRange(0,a.length-1)}),`Sorted: [${a.join(', ')}] with zero comparisons and ${writes} placements. Cost is O(d·(n+10)) — it wins when d (digits) is small and n is huge.`,3,[...a]);
+  return steps;}};}
+function shellModule(){return{inputs:sortInputs('8,3,7,1,9,2,6,4'),
+ auxTitle:'Shell state',
+ randomize:sortRandomize(()=>shuffle([1,2,3,4,5,6,7,8,9]).slice(0,8)),
+ code:['for gap = n/2; gap > 0; gap /= 2:',
+  '  for i in gap..n-1:        // gapped insertion',
+  '    key = a[i]; j = i-gap',
+  '    while j>=0 and a[j] > key:',
+  '      a[j+gap] = a[j]; j -= gap',
+  '    a[j+gap] = key'],
+ build(inp){const a=parseSort(inp.arr,[8,3,7,1,9,2,6,4],1,99),steps=[];
+  let cmp=0,shifts=0;
+  const snap=(st,explain,line,out)=>steps.push({view:barsHtml(a,st),
+    aux:counterAux([['gap',st.gap||'—'],['comparisons',cmp],['shifts',shifts]]),
+    out:out||[],explain,line});
+  snap({},'Shell sort: insertion sort with a head start. First sort subsequences of elements a gap apart, halving the gap each pass, until gap 1 — plain insertion sort on an array that is already nearly sorted.',0);
+  for(let gap=a.length>>1;gap>0;gap>>=1){
+    const subs=[];for(let r=0;r<gap;r++){const s=[];for(let i=r;i<a.length;i+=gap)s.push(a[i]);subs.push('['+s.join(', ')+']');}
+    snap({gap,win:idxRange(0,a.length-1)},`Gap ${gap}: insertion-sort each subsequence ${subs.join(' ')} — elements can jump ${gap} slots at a time instead of creeping one by one.`,0);
+    for(let i=gap;i<a.length;i++){const key=a[i];let j=i-gap;
+      const sub=new Set();for(let x=i%gap;x<a.length;x+=gap)sub.add(x);
+      a[i]=null;
+      snap({gap,cur:i,win:sub},`Lift key ${key} from index ${i}; its subsequence is indices ${[...sub].join(', ')}. Shift larger subsequence elements ${gap} slots right.`,2);
+      while(j>=0){cmp++;
+        if(a[j]>key){a[j+gap]=a[j];a[j]=null;shifts++;
+          snap({gap,cur:j,win:sub},`${a[j+gap]} > key ${key} — shift ${a[j+gap]} right by gap ${gap} to index ${j+gap}.`,4);j-=gap;}
+        else{snap({gap,cur:j,win:sub},`${a[j]} ≤ key ${key} — stop; the key belongs at index ${j+gap}.`,3);break;}}
+      a[j+gap]=key;
+      snap({gap,cur:j+gap,win:sub},`Drop key ${key} at index ${j+gap}. Subsequence now: [${[...sub].map(x=>a[x]).join(', ')}].`,5);}
+    snap({gap,win:idxRange(0,a.length-1)},gap>1
+      ?`Gap ${gap} pass done: [${a.join(', ')}]. Every element is within ${gap} slots of home — halve the gap and refine.`
+      :`Gap 1 pass done — that was plain insertion sort, but on a nearly-sorted array it needed only a few shifts.`,0);}
+  snap({done:idxRange(0,a.length-1)},`Sorted: [${a.join(', ')}] with ${cmp} comparisons and ${shifts} shifts. Compare plain insertion sort on the same input — the big gaps did the long-distance work cheaply.`,0,[...a]);
   return steps;}};}
 
 /* ---------- registry & engine ---------- */
@@ -1505,8 +1772,15 @@ const MODULES=[
  {id:'kmp',group:'Strings',label:'KMP matching',make:kmpModule},
  {id:'lca',group:'Trees',label:'Lowest common ancestor',make:lcaModule},
  {id:'validatebst',group:'Trees',label:'Validate BST',make:validateBstModule},
+ {id:'bubble',group:'Sorting',label:'Bubble sort',make:bubbleModule},
+ {id:'insertion',group:'Sorting',label:'Insertion sort',make:insertionModule},
+ {id:'selection',group:'Sorting',label:'Selection sort',make:selectionModule},
+ {id:'shell',group:'Sorting',label:'Shell sort',make:shellModule},
+ {id:'mergesort',group:'Sorting',label:'Mergesort',make:mergesortModule},
  {id:'quicksort',group:'Sorting',label:'Quicksort partition',make:quicksortModule},
- {id:'mergesort',group:'Sorting',label:'Mergesort',make:mergesortModule}];
+ {id:'heapsort',group:'Sorting',label:'Heapsort',make:heapsortModule},
+ {id:'counting',group:'Sorting',label:'Counting sort',make:countingModule},
+ {id:'radix',group:'Sorting',label:'Radix sort',make:radixModule}];
 let cur=null,mod=null,steps=[],idx=0,timer=null,curGroup='Trees';
 function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#btn-play').textContent='▶ Play';}}
 function render(){const s=steps[idx];if(!s)return;
