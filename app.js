@@ -76,9 +76,79 @@ function genParens(n){const out=[];
   (function f(s,o,c){if(s.length===2*n){out.push(s);return;}
     if(o<n)f(s+'(',o+1,c);if(c<o)f(s+')',o,c+1);})('',0,0);
   return out;}
+/* ---------- pure logic: hashing, tries, union-find, arrays, strings, sorting ---------- */
+function hashKey(key){let h=7;for(const c of String(key))h=(h*31+c.charCodeAt(0))>>>0;return h;}
+function hashMapSim(keys,cap0){let cap=cap0||4,size=0,buckets=Array.from({length:cap},()=>[]);
+  const put=k=>{const b=hashKey(k)%cap;if(!buckets[b].includes(k)){buckets[b].push(k);size++;}
+    if(size/cap>0.75){const old=buckets.flat();cap*=2;buckets=Array.from({length:cap},()=>[]);
+      old.forEach(x=>buckets[hashKey(x)%cap].push(x));}};
+  keys.forEach(put);
+  return{buckets,cap,size,has:k=>buckets[hashKey(k)%cap].includes(k)};}
+function trieNode(ch){return{ch,children:{},end:false};}
+function trieInsert(root,word){let n=root;for(const c of word){if(!n.children[c])n.children[c]=trieNode(c);n=n.children[c];}n.end=true;return root;}
+function trieWalk(root,s){let n=root;for(const c of s){if(!n.children[c])return null;n=n.children[c];}return n;}
+function trieSearch(root,word){const n=trieWalk(root,word);return !!(n&&n.end);}
+function triePrefixWords(root,prefix){const start=trieWalk(root,prefix);if(!start)return[];const out=[];
+  (function f(n,s){if(n.end)out.push(s);Object.keys(n.children).sort().forEach(c=>f(n.children[c],s+c));})(start,prefix);
+  return out;}
+function unionFindSim(n,pairs){const parent=Array.from({length:n},(_,i)=>i),rank=Array(n).fill(0);
+  const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
+  let components=n;
+  pairs.forEach(([a,b])=>{let ra=find(a),rb=find(b);if(ra===rb)return;
+    if(rank[ra]<rank[rb])[ra,rb]=[rb,ra];
+    parent[rb]=ra;if(rank[ra]===rank[rb])rank[ra]++;components--;});
+  return{parent,rank,components,find};}
+function numIslands(grid){const R=grid.length,C=grid[0]?grid[0].length:0,seen=new Set();let count=0;
+  const dfs=(r,c)=>{if(r<0||c<0||r>=R||c>=C||seen.has(r+','+c)||grid[r][c]!=='1')return;
+    seen.add(r+','+c);dfs(r+1,c);dfs(r-1,c);dfs(r,c+1);dfs(r,c-1);};
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)
+    if(grid[r][c]==='1'&&!seen.has(r+','+c)){count++;dfs(r,c);}
+  return count;}
+function mergeIntervals(iv){const a=iv.map(x=>[...x]).sort((x,y)=>x[0]-y[0]),out=[];
+  a.forEach(([s,e])=>{const last=out[out.length-1];
+    if(last&&s<=last[1])last[1]=Math.max(last[1],e);else out.push([s,e]);});
+  return out;}
+function kadane(a){let cur=a[0],best=a[0],cs=0,bs=0,be=0;
+  for(let i=1;i<a.length;i++){if(cur<0){cur=a[i];cs=i;}else cur+=a[i];
+    if(cur>best){best=cur;bs=cs;be=i;}}
+  return{best,start:bs,end:be};}
+function prefixSums(a){const p=[0];a.forEach(v=>p.push(p[p.length-1]+v));return p;}
+const rangeSum=(p,l,r)=>p[r+1]-p[l];
+function kmpLPS(pat){const lps=Array(pat.length).fill(0);let len=0;
+  for(let i=1;i<pat.length;){if(pat[i]===pat[len])lps[i++]=++len;
+    else if(len>0)len=lps[len-1];else lps[i++]=0;}
+  return lps;}
+function kmpSearch(text,pat){if(!pat)return 0;const lps=kmpLPS(pat);let j=0;
+  for(let i=0;i<text.length;i++){while(j>0&&text[i]!==pat[j])j=lps[j-1];
+    if(text[i]===pat[j])j++;if(j===pat.length)return i-j+1;}
+  return -1;}
+function lcaBST(root,p,q){let n=root;while(n){if(p<n.v&&q<n.v)n=n.l;
+  else if(p>n.v&&q>n.v)n=n.r;else return n.v;}return null;}
+function lcaTree(root,p,q){if(!root||root.v===p||root.v===q)return root?root.v:null;
+  const L=lcaTree(root.l,p,q),R=lcaTree(root.r,p,q);
+  if(L!=null&&R!=null)return root.v;return L!=null?L:R;}
+function isValidBST(root){const f=(n,lo,hi)=>!n||(n.v>lo&&n.v<hi&&f(n.l,lo,n.v)&&f(n.r,n.v,hi));
+  return f(root,-Infinity,Infinity);}
+function searchRotated(a,t){let l=0,r=a.length-1;while(l<=r){const m=(l+r)>>1;
+    if(a[m]===t)return m;
+    if(a[l]<=a[m]){if(t>=a[l]&&t<a[m])r=m-1;else l=m+1;}
+    else{if(t>a[m]&&t<=a[r])l=m+1;else r=m-1;}}
+  return -1;}
+function quickSort(a){const x=[...a];
+  (function qs(lo,hi){if(lo>=hi)return;const pivot=x[hi];let i=lo;
+    for(let j=lo;j<hi;j++)if(x[j]<pivot){[x[i],x[j]]=[x[j],x[i]];i++;}
+    [x[i],x[hi]]=[x[hi],x[i]];qs(lo,i-1);qs(i+1,hi);})(0,x.length-1);
+  return x;}
+function mergeSort(a){if(a.length<2)return[...a];const m=a.length>>1;
+  const L=mergeSort(a.slice(0,m)),R=mergeSort(a.slice(m)),out=[];let i=0,j=0;
+  while(i<L.length&&j<R.length)out.push(L[i]<=R[j]?L[i++]:R[j++]);
+  return out.concat(L.slice(i),R.slice(j));}
 if(typeof module!=='undefined')module.exports={treeFromLevel,traversals,dijkstra,topoSort,
   twoPointer,slidingMax,binSearch,nextGreater,heapExtractAll,GRAPH,DAG,
-  subsets,permutations,combinationSum,nQueens,wordSearch,genParens};
+  subsets,permutations,combinationSum,nQueens,wordSearch,genParens,
+  hashKey,hashMapSim,trieNode,trieInsert,trieSearch,triePrefixWords,unionFindSim,
+  numIslands,mergeIntervals,kadane,prefixSums,rangeSum,kmpLPS,kmpSearch,
+  lcaBST,lcaTree,isValidBST,searchRotated,quickSort,mergeSort};
 
 /* ---------- render helpers ---------- */
 function layoutTree(root){let x=0;const pos=new Map();let maxD=0;
@@ -158,6 +228,19 @@ combsum:{t:'Combination Sum',tag:'Backtracking + Pruning · Medium',body:`<p><b>
 nqueens:{t:'N-Queens',tag:'Backtracking + Constraints · Hard',body:`<p><b>Problem.</b> Place n queens on an n×n board so none attack each other — no shared row, column, or diagonal. Place one queen per row, try each column, and <b>backtrack</b> the moment a row has no safe square.</p><p><b>Example.</b> n=4 has exactly 2 solutions (queens in columns 1,3,0,2 and its mirror 2,0,3,1). n=8 has 92.</p><p><b>Recognize it:</b> constraint satisfaction — Sudoku solver, graph coloring, "place items so no two conflict". Track columns and both diagonal families in sets for O(1) safety checks.</p><p><b>Complexity:</b> roughly O(n!) worst case, far less with pruning; O(n) space.</p>`},
 wordsearch:{t:'Word Search',tag:'Grid DFS Backtracking · Medium',body:`<p><b>Problem.</b> Given a letter grid and a word, can the word be traced through adjacent cells (up/down/left/right), using each cell at most once? DFS from every matching start cell, marking cells visited on the way in and <b>unmarking on the way out</b> so other paths can reuse them.</p><p><b>Example.</b> On <code>ABCE/SFCS/ADEE</code>, <code>ABCCED</code> traces successfully; <code>ABCB</code> fails — it would need the B twice.</p><p><b>Recognize it:</b> path existence on a grid, Boggle-style search, maze with a target sequence. The unmark-on-backtrack is the step everyone forgets.</p><p><b>Complexity:</b> O(R·C·4^L) worst case for word length L; pruning by letter mismatch makes it fast in practice.</p>`},
 genparens:{t:'Generate Parentheses',tag:'Backtracking + Pruning · Medium',body:`<p><b>Problem.</b> Generate all well-formed strings of n pairs of parentheses. Two counters drive it: add <code>(</code> while open &lt; n; add <code>)</code> only while <b>close &lt; open</b> — that one rule prunes every invalid prefix before it grows.</p><p><b>Example.</b> n=3 → 5 strings: <code>((())), (()()), (())(), ()(()), ()()()</code> — the Catalan number C₃.</p><p><b>Recognize it:</b> balanced sequences, valid bracket generation, anything counted by Catalan numbers.</p><p><b>Complexity:</b> O(4ⁿ/√n) — proportional to the Catalan count of answers.</p>`},
+hashmap:{t:'Hash Map Internals',tag:'Hashing · Medium',body:`<p><b>Problem.</b> A hash map turns a key into a bucket index via a <b>hash function</b>, then stores the entry in that bucket. Two keys landing in the same bucket is a <b>collision</b> — handled here by chaining (a small list per bucket). When the <b>load factor</b> (size ÷ capacity) passes 0.75, the table doubles and every key is <b>rehashed</b> into the bigger array.</p><p><b>Example.</b> Inserting a 4th key into capacity 4 makes load factor 1.0 &gt; 0.75, so the table grows to 8 buckets and chains spread out.</p><p><b>Recognize it:</b> \"how does a hash map work\", O(1) lookup questions, two-sum, frequency counting, deduplication.</p><p><b>Complexity:</b> average O(1) insert/lookup; worst case O(n) if everything collides. Resize is O(n) but amortized O(1) per insert.</p>`},
+trie:{t:'Trie (Prefix Tree)',tag:'Hashing & Tries · Medium',body:`<p><b>Problem.</b> Store words as paths in a tree, one character per node, sharing common prefixes. A node flagged <b>end-of-word</b> marks a complete word. Search walks the word's characters; autocomplete walks the prefix, then collects every word in the subtree below it.</p><p><b>Example.</b> Insert <code>cat, car, card, care, dog</code> — prefix <code>car</code> completes to <code>car, card, care</code>.</p><p><b>Recognize it:</b> autocomplete, spell-check, prefix queries, word search with a dictionary, IP routing tables.</p><p><b>Complexity:</b> O(L) insert/search for word length L, independent of how many words are stored; space O(total characters) worst case, less with shared prefixes.</p>`},
+unionfind:{t:'Union-Find (Disjoint Set)',tag:'Graphs · Medium',body:`<p><b>Problem.</b> Maintain groups of connected elements under two operations: <b>find</b> (which group is x in?) and <b>union</b> (merge two groups). Each element points to a parent; roots represent groups. <b>Union by rank</b> attaches the shorter tree under the taller, and <b>path compression</b> flattens the tree on every find.</p><p><b>Example.</b> Union 0-1, 2-3, 1-2 merges {0,1} and {2,3} into one component of four.</p><p><b>Recognize it:</b> connected components, Kruskal's MST, cycle detection in undirected graphs, accounts merge, percolation.</p><p><b>Complexity:</b> near O(1) amortized per operation — inverse Ackermann α(n), effectively constant.</p>`},
+islands:{t:'Number of Islands',tag:'Grid DFS/BFS · Medium',body:`<p><b>Problem.</b> Given a grid of land (<code>1</code>) and water (<code>0</code>), count islands: groups of land connected up/down/left/right. Scan every cell; when you find unvisited land, that's a new island — flood-fill it with DFS/BFS so none of its cells get counted again.</p><p><b>Example.</b> The default grid has 3 islands: a 2×2 block, a single cell, and a pair.</p><p><b>Recognize it:</b> flood fill, connected regions on a grid, rotting oranges (multi-source BFS), surrounded regions.</p><p><b>Complexity:</b> O(R·C) time — each cell visited once; O(R·C) worst-case stack/visited space.</p>`},
+mergeintervals:{t:'Merge Intervals',tag:'Arrays · Medium',body:`<p><b>Problem.</b> Given intervals that may overlap, merge them into the smallest set of non-overlapping intervals covering the same ranges. <b>Sort by start</b> first; then sweep once, extending the current interval whenever the next starts before it ends.</p><p><b>Example.</b> <code>[1,3],[2,6],[8,10],[15,18]</code> → <code>[1,6],[8,10],[15,18]</code>.</p><p><b>Recognize it:</b> calendar conflicts, meeting rooms, insert interval, free-time gaps. Sorting is the insight; the sweep is trivial after it.</p><p><b>Complexity:</b> O(n log n) for the sort, O(n) sweep, O(n) output.</p>`},
+kadane:{t:"Kadane's Algorithm — Max Subarray",tag:'Arrays · Medium',body:`<p><b>Problem.</b> Find the contiguous subarray with the largest sum. Track the best sum <b>ending at the current position</b>: either extend the previous run or restart here. Restarting is right exactly when the running sum has gone negative — carrying it only drags you down.</p><p><b>Example.</b> <code>[-2,1,-3,4,-1,2,1,-5,4]</code> → <code>[4,-1,2,1]</code> sums to 6.</p><p><b>Recognize it:</b> maximum subarray, best time to buy/sell stock (same skeleton), maximum product subarray variant.</p><p><b>Complexity:</b> O(n) time, O(1) space. It is DP with the table compressed to one variable.</p>`},
+prefixsums:{t:'Prefix Sums — Range Queries',tag:'Arrays · Easy',body:`<p><b>Problem.</b> Precompute cumulative sums <code>P[i]</code> = sum of the first i elements. Then any range sum is one subtraction: <code>sum(l..r) = P[r+1] − P[l]</code>. Pay O(n) once, answer every query in O(1).</p><p><b>Example.</b> <code>[3,1,4,1,5]</code> → P = <code>[0,3,4,8,9,14]</code>; sum of indices 1..3 = P[4]−P[1] = 9−3 = 6.</p><p><b>Recognize it:</b> many range-sum queries, subarray sum equals K (prefix + hash map), 2D version for submatrix sums.</p><p><b>Complexity:</b> O(n) build, O(1) per query, O(n) space.</p>`},
+kmp:{t:'KMP String Matching',tag:'Strings · Hard',body:`<p><b>Problem.</b> Find a pattern in a text without ever moving the text pointer backward. Precompute the <b>LPS table</b>: for each prefix of the pattern, the longest proper prefix that is also a suffix. On a mismatch, fall back to <code>lps[j-1]</code> instead of restarting — the matched prefix already tells you where to resume.</p><p><b>Example.</b> Pattern <code>ABABCABAB</code> in <code>ABABDABACDABABCABAB</code> matches at index 10, with zero backtracking in the text.</p><p><b>Recognize it:</b> substring search in O(n+m), repeated substring patterns, shortest palindrome by prepending.</p><p><b>Complexity:</b> O(n+m) time, O(m) space — vs O(n·m) naive.</p>`},
+lca:{t:'Lowest Common Ancestor',tag:'Trees · Medium',body:`<p><b>Problem.</b> Find the deepest node that has both p and q in its subtree. In a <b>BST</b>, walk down: both smaller → go left, both larger → go right, otherwise this node is the split point and the answer. In a plain <b>binary tree</b>, recurse: a node whose left and right subtrees each report one target is the LCA.</p><p><b>Example.</b> In <code>6(2(0,4(3,5)),8(7,9))</code>, LCA(2,8) = 6 and LCA(3,5) = 4.</p><p><b>Recognize it:</b> distance between two nodes, \"first common manager\", tree queries. Ask whether it's a BST — that changes the solution.</p><p><b>Complexity:</b> BST O(h); general tree O(n) time, O(h) stack.</p>`},
+validatebst:{t:'Validate Binary Search Tree',tag:'Trees · Medium',body:`<p><b>Problem.</b> Check that every node satisfies the BST property against <b>all</b> its ancestors, not just its parent. Carry a (low, high) bound down the recursion, narrowing it at each step: going left caps the high bound, going right raises the low bound.</p><p><b>Example.</b> <code>5(1,4(3,6))</code> is invalid: 4 sits in 5's right subtree but 4 &lt; 5 — parent-only checks miss this.</p><p><b>Recognize it:</b> BST validation traps, range-bounded recursion, in-order-must-be-sorted alternative.</p><p><b>Complexity:</b> O(n) time, O(h) stack.</p>`},
+rotated:{t:'Search in Rotated Sorted Array',tag:'Binary Search · Medium',body:`<p><b>Problem.</b> A sorted array was rotated at some pivot, e.g. <code>[4,5,6,7,0,1,2]</code>. Binary search still works: at each mid, <b>one half is guaranteed sorted</b> — check whether the target lies inside that sorted half's range to decide which side to keep.</p><p><b>Example.</b> Target 0 in <code>[4,5,6,7,0,1,2]</code> → index 4.</p><p><b>Recognize it:</b> rotated arrays, find-minimum-in-rotated-array, any binary search where a monotonic half can be identified.</p><p><b>Complexity:</b> O(log n) time, O(1) space (with duplicates it can degrade to O(n)).</p>`},
+quicksort:{t:'Quicksort — Partition',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Pick a pivot, <b>partition</b> the range so smaller elements land left of it and larger right, then recurse on both sides. Lomuto partition keeps a boundary index: everything left of it is &lt; pivot. The pivot ends in its final sorted position after one pass.</p><p><b>Example.</b> Partitioning around the last element places it exactly where it belongs in the sorted array — then the two sides never interact again.</p><p><b>Recognize it:</b> quickselect (kth smallest) is partition without full recursion; in-place sorting; average-case speed.</p><p><b>Complexity:</b> O(n log n) average, O(n²) worst case (sorted input, bad pivots), O(log n) stack.</p>`},
+mergesort:{t:'Mergesort — Divide & Merge',tag:'Sorting · Medium',body:`<p><b>Problem.</b> Split the array in half, sort each half recursively, then <b>merge</b> two sorted halves by repeatedly taking the smaller front element. The merge is where the work happens; the split is free.</p><p><b>Example.</b> Merging <code>[3,7]</code> and <code>[1,5]</code>: take 1, then 3, then 5, then 7.</p><p><b>Recognize it:</b> stable sort requirement, linked-list sorting (O(1) extra space there), count-inversions problems.</p><p><b>Complexity:</b> O(n log n) guaranteed, O(n) extra space, stable.</p>`},
 };
 
 /* ---------- tree modules ---------- */
@@ -846,6 +929,544 @@ function genParensModule(){return{inputs:()=>[
     explain:`Done: ${results.length} valid string(s) for n=${n} — the Catalan number. Every ✗ branch was an invalid prefix pruned before it could grow.`,line:6});
   return steps;}};}
 
+/* ---------- hashing & tries modules ---------- */
+function bucketsHtml(buckets,hotB,hotKey){return'<div class="buckets">'+buckets.map((chain,i)=>
+  `<div class="bucket${i===hotB?' hot':''}"><span class="bidx">${i}</span>`+
+  (chain.length?chain.map(k=>`<span class="bkey${k===hotKey?' cur':''}">${esc(k)}</span>`).join('<span class="arrow">→</span>')
+    :'<span class="aux-empty">·</span>')+'</div>').join('')+'</div>';}
+function hashmapModule(){return{inputs:()=>[
+  {id:'keys',label:'Keys to insert',val:'cat,dog,bird,fish,lion,bear,wolf'},
+  {id:'lookup',label:'Then look up',val:'bird'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random keys'}],
+ auxTitle:'Table state',
+ randomize(){const pool=['ant','bee','cat','dog','elk','fox','gnu','hen','ibis','jay','kiwi','lion','mole','newt','owl','pig','rat','seal','toad','vole','wolf','yak'];
+   const el=$('#in-keys');if(el)el.value=shuffle(pool).slice(0,rnd(6,9)).join(',');
+   const lk=$('#in-lookup');if(lk)lk.value=pool[rnd(0,pool.length-1)];rebuild();},
+ code:['put(key): b = hash(key) % capacity','  buckets[b].push(key)   // chain on collision',
+  '  if (size/capacity > 0.75) resize()','resize(): capacity *= 2; rehash every key',
+  'get(key): walk chain at hash(key) % capacity'],
+ build(inp){const keys=[...new Set(inp.keys.split(',').map(s=>s.trim()).filter(Boolean))].slice(0,12);
+  const lookup=(inp.lookup||'').trim();const steps=[];
+  let cap=4,size=0,buckets=Array.from({length:cap},()=>[]);
+  const aux=()=>tableHtml(['',''],[[{v:'size'},{v:size}],[{v:'capacity'},{v:cap}],
+    [{v:'load factor'},{v:(size/cap).toFixed(2)}],[{v:'resize at'},{v:'> 0.75'}]]);
+  const snap=(hotB,hotKey,explain,line,out)=>steps.push({
+    view:bucketsHtml(buckets.map(c=>[...c]),hotB,hotKey),aux:aux(),out:out||[],explain,line});
+  snap(-1,null,`Empty table, capacity ${cap}. Each key hashes to a bucket: hash(key) % ${cap}. Collisions chain in the bucket's list.`,0);
+  keys.forEach(k=>{const h=hashKey(k),b=h%cap,collision=buckets[b].length>0;
+    buckets[b].push(k);size++;
+    snap(b,k,`Insert "${k}": hash=${h}, ${h} % ${cap} = bucket ${b}.${collision?` Collision — bucket already holds ${buckets[b].slice(0,-1).join(', ')}; "${k}" chains onto the end.`:' Empty bucket, no collision.'} Load factor ${size}/${cap} = ${(size/cap).toFixed(2)}.`,1);
+    if(size/cap>0.75){const oldCap=cap,all=buckets.flat();cap*=2;
+      snap(b,k,`Load factor ${(size/oldCap).toFixed(2)} > 0.75 — chains are getting long. Resize: capacity ${oldCap} → ${cap}, rehash every key.`,2);
+      buckets=Array.from({length:cap},()=>[]);
+      all.forEach(x=>{const nb=hashKey(x)%cap;buckets[nb].push(x);
+        snap(nb,x,`Rehash "${x}": hash ${hashKey(x)} % ${cap} = bucket ${nb}. Same hash, new modulus, new home.`,3);});
+      snap(-1,null,`Resize done. Load factor back to ${(size/cap).toFixed(2)}; chains are short again. This O(n) pause is why inserts are amortized O(1), not worst-case O(1).`,3);}});
+  if(lookup){const h=hashKey(lookup),b=h%cap,chain=buckets[b];
+    snap(b,null,`Look up "${lookup}": hash=${h}, bucket ${h} % ${cap} = ${b}. Only this chain gets walked — the other ${cap-1} buckets are never touched.`,4);
+    let found=false;
+    for(const k of chain){if(k===lookup){found=true;
+        snap(b,k,`"${k}" = "${lookup}" — found. Total work: one hash + ${chain.indexOf(k)+1} comparison(s).`,4,[`"${lookup}" ✓ bucket ${b}`]);break;}
+      snap(b,k,`"${k}" ≠ "${lookup}" — keep walking the chain.`,4);}
+    if(!found)snap(b,null,chain.length?`Walked the whole chain in bucket ${b} — "${lookup}" is not in the map.`:`Bucket ${b} is empty — "${lookup}" is definitely not in the map.`,4,[`"${lookup}" ✗ absent`]);}
+  return steps;}};}
+function trieLayout(root){let x=0,maxD=0;const pos=new Map();
+  (function f(n,d){maxD=Math.max(maxD,d);const kids=Object.keys(n.children).sort();
+    if(!kids.length){pos.set(n,{x:x++,d});return;}
+    kids.forEach(c=>f(n.children[c],d+1));
+    const xs=kids.map(c=>pos.get(n.children[c]).x);
+    pos.set(n,{x:(xs[0]+xs[xs.length-1])/2,d});})(root,0);
+  return{pos,w:Math.max(x,1),h:maxD+1};}
+function svgTrie(root,st={}){const{pos,w,h}=trieLayout(root),W=Math.max(w*64,320),H=h*78+26;
+  const X=n=>36+pos.get(n).x*(W-72)/Math.max(w-1,1)+(w===1?(W-72)/2:0);
+  const Y=n=>38+pos.get(n).d*78;let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  (function edges(n){Object.keys(n.children).sort().forEach(c=>{const k=n.children[c];
+    const hot=st.hot&&st.hot.has(k);
+    s+=`<line class="edge${hot?' hot':''}" x1="${X(n)}" y1="${Y(n)}" x2="${X(k)}" y2="${Y(k)}"/>`;edges(k);});})(root);
+  (function nodes(n){const cls=n===st.cur?'cur':st.done&&st.done.has(n)?'done':st.frontier&&st.frontier.has(n)?'frontier':'';
+    s+=`<g class="node ${cls}"><circle cx="${X(n)}" cy="${Y(n)}" r="21" ${n.end?'stroke-width="4"':''}/><text x="${X(n)}" y="${Y(n)}">${esc(n.ch||'•')}${n.end?'★':''}</text></g>`;
+    Object.keys(n.children).sort().forEach(c=>nodes(n.children[c]));})(root);
+  return s+'</svg>';}
+function trieModule(){return{inputs:()=>[
+  {id:'words',label:'Words to insert',val:'cat,car,card,care,dog'},
+  {id:'search',label:'Search word',val:'card'},
+  {id:'prefix',label:'Autocomplete prefix',val:'car'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random words'}],
+ auxTitle:'Trie state',
+ randomize(){const pool=['app','apple','apply','apt','bat','bath','batch','car','card','care','cart','cat','dog','door','dot','go','gone','goo'];
+   const el=$('#in-words');if(el)el.value=shuffle(pool).slice(0,6).join(',');rebuild();},
+ code:['insert(word): walk/create a node per char; mark end ★',
+  'search(word): walk chars; found iff node exists AND ★',
+  'autocomplete(prefix): walk to prefix node,',
+  '  DFS its subtree collecting ★ words'],
+ build(inp){const words=[...new Set(inp.words.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))].slice(0,8);
+  const search=(inp.search||'').trim().toLowerCase(),prefix=(inp.prefix||'').trim().toLowerCase();
+  const root=trieNode(''),steps=[],inserted=[];
+  const aux=extra=>tableHtml(['',''],[[{v:'words'},{v:inserted.length}],
+    [{v:'inserted'},{v:inserted.join(', ')||'—'}]])+(extra||'');
+  const snap=(st,explain,line,out,extra)=>steps.push({view:svgTrie(root,st),aux:aux(extra),
+    out:out||[],explain,line});
+  snap({},'Empty trie: just the root (•). Each edge adds one character; ★ marks end-of-word. Shared prefixes share nodes — that is the whole point.',0);
+  words.forEach(w=>{let n=root;const path=new Set([root]);let created=0;
+    for(const c of w){if(!n.children[c]){n.children[c]=trieNode(c);created++;}
+      n=n.children[c];path.add(n);}
+    n.end=true;inserted.push(w);
+    snap({cur:n,frontier:path},`Insert "${w}": ${created===0?'path already existed':created===w.length?'all '+created+' nodes created':'reused '+(w.length-created)+' node(s), created '+created}. Mark the final "${w[w.length-1]}" with ★ so search knows a word ends here.`,0);});
+  if(search){let n=root;const path=new Set([root]);let ok=true;
+    for(const c of search){if(!n.children[c]){ok=false;
+        snap({cur:n,frontier:path},`Search "${search}": no "${c}" edge from here — the word cannot be in the trie. Fail fast, no scanning other words.`,1,[`"${search}" ✗`]);break;}
+      n=n.children[c];path.add(n);
+      snap({cur:n,frontier:path},`Search "${search}": follow "${c}". ${n.end&&search.endsWith(c)?'This node has ★.':''}`,1);}
+    if(ok)snap({cur:n,frontier:path},n.end?`"${search}" found — path exists and ends at a ★ node. O(${search.length}), regardless of dictionary size.`
+      :`Path for "${search}" exists but no ★ — it is only a prefix of stored words, not a word itself.`,1,[`"${search}" ${n.end?'✓':'✗ (prefix only)'}`]);}
+  if(prefix){const start=trieWalk(root,prefix);
+    if(!start)snap({},`Autocomplete "${prefix}": no such prefix in the trie — zero completions.`,2,[`${prefix}… → none`]);
+    else{const found=triePrefixWords(root,prefix),subtree=new Set();
+      (function f(n){subtree.add(n);Object.values(n.children).forEach(f);})(start);
+      snap({cur:start,done:subtree},`Autocomplete "${prefix}": walk to the "${prefix[prefix.length-1]||'•'}" node, then DFS its subtree collecting ★ words: ${found.join(', ')||'none'}. Cost depends on the subtree, not the whole dictionary.`,3,
+        found.map(w=>w));}}
+  return steps;}};}
+function forestHtml(parent,st={}){const n=parent.length,kids=Array.from({length:n},()=>[]),roots=[];
+  parent.forEach((p,i)=>{if(p===i)roots.push(i);else kids[p].push(i);});
+  let x=0,maxD=0;const pos=new Map();
+  const layout=(node,d)=>{maxD=Math.max(maxD,d);
+    if(!kids[node].length){pos.set(node,{x:x++,d});return;}
+    kids[node].forEach(k=>layout(k,d+1));
+    const xs=kids[node].map(k=>pos.get(k).x);
+    pos.set(node,{x:(xs[0]+xs[xs.length-1])/2,d});};
+  roots.forEach(r=>layout(r,0));
+  const W=Math.max(x*66,320),H=(maxD+1)*80+26;
+  const X=i=>36+pos.get(i).x*(W-72)/Math.max(x-1,1)+(x===1?(W-72)/2:0);
+  const Y=i=>38+pos.get(i).d*80;let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  parent.forEach((p,i)=>{if(p!==i){const hot=st.hotEdge&&st.hotEdge[0]===i&&st.hotEdge[1]===p;
+    s+=`<line class="edge${hot?' hot':''}" x1="${X(i)}" y1="${Y(i)}" x2="${X(p)}" y2="${Y(p)}"/>`;}});
+  for(let i=0;i<n;i++){const cls=i===st.cur?'cur':st.done&&st.done.has(i)?'done':st.frontier&&st.frontier.has(i)?'frontier':'';
+    s+=`<g class="node ${cls}"><circle cx="${X(i)}" cy="${Y(i)}" r="22"/><text x="${X(i)}" y="${Y(i)}">${i}</text></g>`;
+    if(parent[i]===i)s+=`<text class="ptr-lbl" x="${X(i)}" y="${Y(i)-30}">root</text>`;}
+  return s+'</svg>';}
+function unionFindModule(){return{inputs:()=>[
+  {id:'n',label:'Elements (0..n-1)',val:'8'},
+  {id:'unions',label:'Unions',val:'0-1,2-3,1-2,4-5,6-7,5-6,0-4'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random unions'}],
+ auxTitle:'parent[] / rank[]',
+ randomize(){const n=8,pairs=[];for(let i=0;i<7;i++){const a=rnd(0,n-1);let b=rnd(0,n-1);
+     if(a!==b)pairs.push(a+'-'+b);}
+   const el=$('#in-unions');if(el)el.value=pairs.join(',');rebuild();},
+ code:['find(x): while parent[x]!=x: parent[x]=parent[parent[x]]; x=parent[x]',
+  'union(a,b): ra,rb = find(a), find(b)',
+  '  if ra==rb: already connected',
+  '  attach lower-rank root under higher-rank root',
+  '  components--'],
+ build(inp){const n=Math.max(2,Math.min(+inp.n||8,12));
+  const pairs=inp.unions.split(',').map(s=>s.trim().split('-').map(Number))
+    .filter(p=>p.length===2&&p.every(v=>v>=0&&v<n)).slice(0,14);
+  const parent=Array.from({length:n},(_,i)=>i),rank=Array(n).fill(0);
+  let components=n;const steps=[];
+  const findPath=x=>{const path=[];while(parent[x]!==x){path.push(x);x=parent[x];}path.push(x);return path;};
+  const aux=cur=>tableHtml(['i','parent','rank'],parent.map((p,i)=>[{v:i},{v:p,cls:i===cur?'cur':''},{v:rank[i]}]))+
+    `<p class="aux-empty">Components: ${components}</p>`;
+  const snap=(st,explain,line,out)=>steps.push({view:forestHtml([...parent],st),aux:aux(st.cur),
+    out:out||[`${components} component(s)`],explain,line});
+  snap({},`${n} elements, each its own root — ${components} components. Arrows point child → parent; roots represent groups.`,4);
+  pairs.forEach(([a,b])=>{const pa=findPath(a),pb=findPath(b),ra=pa[pa.length-1],rb=pb[pb.length-1];
+    if(ra===rb){snap({cur:a,frontier:new Set([...pa,...pb])},
+      `union(${a},${b}): find(${a})=${ra} and find(${b})=${rb} — same root, already connected. Nothing changes; in Kruskal this edge would form a cycle and be skipped.`,2);return;}
+    snap({cur:a,frontier:new Set([...pa,...pb])},
+      `union(${a},${b}): find(${a}) climbs ${pa.join('→')} to root ${ra}; find(${b}) climbs ${pb.join('→')} to root ${rb}. Different groups — merge them.`,1);
+    let hi=ra,lo=rb;if(rank[ra]<rank[rb]){hi=rb;lo=ra;}
+    parent[lo]=hi;const bumped=rank[ra]===rank[rb];if(bumped)rank[hi]++;
+    components--;
+    snap({cur:hi,hotEdge:[lo,hi],done:new Set([lo])},
+      `Union by rank: rank[${ra}]=${rank[ra]}, rank[${rb}]=${rank[rb]} — attach root ${lo} under root ${hi}${bumped?`, ranks were equal so rank[${hi}] rises to ${rank[hi]}`:''}. Components: ${components}. Keeping trees shallow is what makes find fast.`,3);});
+  // path compression demo: deepest node
+  let deep=0,deepLen=0;for(let i=0;i<n;i++){const l=findPath(i).length;if(l>deepLen){deepLen=l;deep=i;}}
+  if(deepLen>2){const before=[...parent],path=findPath(deep),root=path[path.length-1];
+    path.slice(0,-1).forEach(x=>parent[x]=root);
+    snap({cur:deep,frontier:new Set(path)},
+      `Path compression: find(${deep}) climbed ${path.join('→')}. Now every node on that path points straight at root ${root} — the next find is one hop. Parent array before: [${before.join(',')}], after: [${parent.join(',')}].`,0);}
+  snap({},`Done: ${components} component(s). With union by rank + path compression, each operation is effectively O(1) — inverse Ackermann, the slowest-growing function you will ever meet.`,4);
+  return steps;}};}
+const ISLAND_COLORS=['#3fb950','#58a6ff','#f0b429','#bc8cff','#ff7b72','#2dd4bf','#e3b341','#79c0ff'];
+function islandsModule(){return{inputs:()=>[
+  {id:'grid',label:'Grid (rows split by /)',val:'11000/11000/00100/00011'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random grid'}],
+ auxTitle:'Scan state',
+ randomize(){const rows=[];for(let r=0;r<5;r++){let row='';
+     for(let c=0;c<6;c++)row+=Math.random()<0.38?'1':'0';rows.push(row);}
+   const el=$('#in-grid');if(el)el.value=rows.join('/');rebuild();},
+ code:['for each cell:','  if land and not visited:',
+  '    count++; floodFill(cell)  // DFS/BFS',
+  'floodFill marks the whole island visited'],
+ build(inp){const grid=inp.grid.split('/').map(r=>r.trim()).filter(Boolean).slice(0,7)
+    .map(r=>r.split('').slice(0,9));
+  const R=grid.length,C=Math.max(...grid.map(r=>r.length),1);
+  grid.forEach(r=>{while(r.length<C)r.push('0');});
+  const owner=new Map(),steps=[];let count=0;
+  const view=(cur)=>{let s=`<div class="board" style="grid-template-columns:repeat(${C},min-content)">`;
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r+','+c,land=grid[r][c]==='1';
+      const own=owner.get(k);
+      const style=own!=null?`background:${ISLAND_COLORS[own%ISLAND_COLORS.length]}33;border-color:${ISLAND_COLORS[own%ISLAND_COLORS.length]}`:'';
+      s+=`<div class="bcell letter${cur===k?' cur':''}" style="${style}">${land?'1':'~'}</div>`;}
+    return s+'</div>';};
+  const aux=()=>tableHtml(['',''],[[{v:'islands found'},{v:count}],
+    [{v:'cells visited'},{v:owner.size+' / '+grid.flat().filter(v=>v==='1').length+' land'}]]);
+  const snap=(cur,explain,line)=>steps.push({view:view(cur),aux:aux(),
+    out:[`${count} island(s)`],explain,line});
+  snap(null,'Scan left to right, top to bottom. Water (~) is skipped. The first unvisited land cell found must belong to a brand-new island — flood-fill it so its cells never trigger a second count.',0);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r+','+c;
+    if(grid[r][c]!=='1'||owner.has(k))continue;
+    const id=count;count++;
+    snap(k,`Unvisited land at (${r},${c}) — island #${count}. Flood-fill from here, coloring every connected land cell.`,2);
+    const stack=[[r,c]];owner.set(k,id);
+    while(stack.length){const[cr,cc]=stack.pop();
+      const fresh=[];
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{const nr=cr+dr,nc=cc+dc,nk=nr+','+nc;
+        if(nr>=0&&nc>=0&&nr<R&&nc<C&&grid[nr][nc]==='1'&&!owner.has(nk)){
+          owner.set(nk,id);stack.push([nr,nc]);fresh.push(`(${nr},${nc})`);}});
+      snap(cr+','+cc,`DFS at (${cr},${cc}) on island #${count}.${fresh.length?` Claim neighbor(s) ${fresh.join(', ')}.`:' No unclaimed land neighbors — backtrack.'}`,3);}
+    snap(null,`Island #${count} fully colored. Resume scanning for the next unvisited land cell.`,1);}
+  snap(null,`Scan complete: ${count} island(s). Every land cell was claimed exactly once, so total work is O(R·C) = O(${R}·${C}).`,0);
+  return steps;}};}
+/* ---------- arrays/strings/trees/sorting modules ---------- */
+function timelineHtml(rows,st={}){const all=rows.flat();if(!all.length)return'';
+  const lo=Math.min(...all.map(x=>x[0])),hi=Math.max(...all.map(x=>x[1])),span=Math.max(hi-lo,1);
+  return'<div class="timeline">'+rows.map((row,ri)=>
+    `<div class="tl-row"><span class="tl-lbl">${ri===0?'input':ri===1?'sorted':'merged'}</span><div class="tl-track">`+
+    row.map(([s,e],i)=>`<div class="tl-bar${st.curRow===ri&&st.cur===i?' cur':st.doneRow===ri?' done':''}" style="left:${(s-lo)/span*100}%;width:${Math.max((e-s)/span*100,3)}%">[${s},${e}]</div>`).join('')+
+    '</div></div>').join('')+'</div>';}
+function mergeIntervalsModule(){return{inputs:()=>[
+  {id:'iv',label:'Intervals',val:'8-10,1-3,15-18,2-6'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Merged so far',
+ randomize(){const ivs=[];for(let i=0;i<5;i++){const s=rnd(0,14);ivs.push(s+'-'+(s+rnd(1,6)));}
+   const el=$('#in-iv');if(el)el.value=ivs.join(',');rebuild();},
+ code:['sort intervals by start','merged = [first interval]',
+  'for each next [s,e]:','  if s <= last.end: last.end = max(last.end, e)',
+  '  else: merged.push([s,e])'],
+ build(inp){const iv=inp.iv.split(',').map(s=>s.trim().split('-').map(Number))
+    .filter(p=>p.length===2&&p.every(v=>!isNaN(v))).map(([s,e])=>s<=e?[s,e]:[e,s]).slice(0,8);
+  const steps=[],sorted=[...iv].sort((a,b)=>a[0]-b[0]),merged=[];
+  const snap=(rows,st,explain,line)=>steps.push({view:timelineHtml(rows,st),
+    aux:merged.length?stackHtml(merged.map(([s,e])=>`[${s}, ${e}]`),'merged'):'<p class="aux-empty">(nothing merged yet)</p>',
+    out:merged.map(([s,e])=>`[${s},${e}]`),explain,line});
+  snap([iv],{},'Intervals as given, unsorted. Overlaps are hard to spot like this — sorting by start is the entire insight.',0);
+  snap([iv,sorted],{doneRow:1},`Sorted by start: ${sorted.map(([s,e])=>`[${s},${e}]`).join(' ')}. Now any interval that overlaps the running merged one must be the very next in line.`,0);
+  sorted.forEach(([s,e],i)=>{const last=merged[merged.length-1];
+    if(last&&s<=last[1]){const oldEnd=last[1];last[1]=Math.max(last[1],e);
+      snap([iv,sorted,merged],{curRow:1,cur:i},`[${s},${e}] starts at ${s} ≤ current end ${oldEnd} — overlap. Extend merged interval to [${last[0]}, ${last[1]}]${e<=oldEnd?' (it was fully contained)':''}.`,3);}
+    else{merged.push([s,e]);
+      snap([iv,sorted,merged],{curRow:1,cur:i},last?`[${s},${e}] starts at ${s} > current end ${last[1]} — a real gap. Close the previous interval and start a new merged one.`
+        :`Start with [${s},${e}] as the first merged interval.`,last?4:1);}});
+  snap([iv,sorted,merged],{doneRow:2},`Done: ${merged.map(([s,e])=>`[${s},${e}]`).join(', ')}. One sweep after the sort — O(n log n) total, dominated by sorting.`,4);
+  return steps;}};}
+function kadaneModule(){return{inputs:()=>[
+  {id:'arr',label:'Array',val:'-2,1,-3,4,-1,2,1,-5,4'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Running state',
+ randomize(){const el=$('#in-arr');
+   if(el)el.value=Array.from({length:9},()=>rnd(-5,6)).join(',');rebuild();},
+ code:['cur = best = a[0]','for i in 1..n-1:',
+  '  cur = max(a[i], cur + a[i])  // restart or extend',
+  '  best = max(best, cur)'],
+ build(inp){const a=parseNums(inp.arr,[-2,1,-3,4,-1,2,1,-5,4]),steps=[];
+  let cur=a[0],best=a[0],cs=0,bs=0,be=0;
+  const snap=(i,explain,line)=>{const win=new Set(),done=new Set();
+    for(let j=cs;j<=i;j++)win.add(j);for(let j=bs;j<=be;j++)done.add(j);
+    steps.push({view:arrHtml(a,{cur:i,win,done}),
+      aux:tableHtml(['',''],[[{v:'cur (ending here)'},{v:cur}],[{v:'cur window'},{v:`[${cs}..${i}]`}],
+        [{v:'best'},{v:best}],[{v:'best window'},{v:`[${bs}..${be}]`}]]),
+      out:[`best ${best}`],explain,line});};
+  snap(0,`Start: cur = best = a[0] = ${a[0]}. cur means "best subarray sum ending exactly here" — that restriction is what makes the recurrence work.`,0);
+  for(let i=1;i<a.length;i++){const extended=cur+a[i];
+    if(a[i]>extended){const old=cur;cur=a[i];cs=i;
+      snap(i,`a[${i}]=${a[i]}: extending gives ${old}+${a[i]}=${extended}, restarting gives ${a[i]}. Restart wins — the previous run was a net drag, drop it. cur=${cur}.`,2);}
+    else{const old=cur;cur=extended;
+      snap(i,`a[${i}]=${a[i]}: extending gives ${old}+${a[i]}=${extended} ≥ restarting at ${a[i]}. Extend. cur=${cur}.`,2);}
+    if(cur>best){best=cur;bs=cs;be=i;
+      snap(i,`cur=${cur} beats best — new best subarray [${bs}..${be}] = [${a.slice(bs,be+1).join(', ')}] summing to ${best}.`,3);}}
+  snap(a.length-1,`Maximum subarray sum is ${best}: [${a.slice(bs,be+1).join(', ')}] at indices ${bs}..${be}. One pass, O(1) space — DP compressed to a single variable.`,3);
+  return steps;}};}
+function prefixModule(){return{inputs:()=>[
+  {id:'arr',label:'Array',val:'3,1,4,1,5,9,2'},
+  {id:'q',label:'Query range l..r',val:'1..4'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Query math',
+ randomize(){const a=Array.from({length:7},()=>rnd(0,9));
+   const l=rnd(0,4),r=rnd(l,6);
+   const el=$('#in-arr');if(el)el.value=a.join(',');
+   const q=$('#in-q');if(q)q.value=l+'..'+r;rebuild();},
+ code:['P[0]=0; for i: P[i+1]=P[i]+a[i]',
+  'sum(l..r) = P[r+1] - P[l]   // O(1) per query'],
+ build(inp){const a=parseNums(inp.arr,[3,1,4,1,5,9,2]),steps=[];
+  const m=(inp.q||'').match(/(\d+)\s*\.\.\s*(\d+)/);
+  let l=m?+m[1]:1,r=m?+m[2]:4;l=Math.max(0,Math.min(l,a.length-1));
+  r=Math.max(l,Math.min(r,a.length-1));
+  const P=[0];const built=[0];
+  const view=(stA,stP)=>'<p class="aux-empty">a (values)</p>'+arrHtml(a,stA)+
+    '<p class="aux-empty">P (prefix sums, P[i] = sum of first i)</p>'+arrHtml(built,stP);
+  const snap=(stA,stP,explain,line,out,aux)=>steps.push({view:view(stA,stP),
+    aux:aux||'<p class="aux-empty">Building P…</p>',out:out||[],explain,line});
+  snap({},{cur:0},'P starts at [0] — the empty prefix. That leading zero is what makes the subtraction formula work for ranges starting at 0.',0);
+  a.forEach((v,i)=>{P.push(P[i]+v);built.push(P[i+1]);
+    snap({cur:i},{cur:i+1},`P[${i+1}] = P[${i}] + a[${i}] = ${P[i]} + ${v} = ${P[i+1]}.`,0);});
+  const win=new Set();for(let i=l;i<=r;i++)win.add(i);
+  snap({win,done:win},{cur:r+1,win:new Set([l,r+1])},
+    `Query sum(${l}..${r}) = P[${r+1}] − P[${l}] = ${P[r+1]} − ${P[l]} = ${P[r+1]-P[l]}. Check by hand: ${a.slice(l,r+1).join('+')} = ${P[r+1]-P[l]}. One subtraction, no matter how wide the range.`,1,
+    [`sum(${l}..${r}) = ${P[r+1]-P[l]}`],
+    tableHtml(['',''],[[{v:`P[${r+1}]`},{v:P[r+1]}],[{v:`P[${l}]`},{v:P[l]}],
+      [{v:'difference'},{v:P[r+1]-P[l]}]]));
+  snap({win,done:win},{win:new Set([l,r+1])},
+    'Build once O(n), answer forever O(1). With a hash map of prefix values this becomes "subarray sum equals K" — same idea, one level up.',1,
+    [`sum(${l}..${r}) = ${P[r+1]-P[l]}`]);
+  return steps;}};}
+function kmpModule(){return{inputs:()=>[
+  {id:'text',label:'Text',val:'ABABDABACDABABCABAB'},
+  {id:'pat',label:'Pattern',val:'ABABCABAB'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random preset'}],
+ auxTitle:'LPS table',
+ randomize(){const presets=[['ABABDABACDABABCABAB','ABABCABAB'],
+     ['AAAAABAAABA','AAAB'],['ABCABCABCABD','ABCABD'],['MISSISSIPPI','ISSIP']];
+   const[t,p]=presets[rnd(0,presets.length-1)];
+   const el=$('#in-text');if(el)el.value=t;
+   const ep=$('#in-pat');if(ep)ep.value=p;rebuild();},
+ code:['build lps[]: longest proper prefix = suffix, per prefix',
+  'i over text, j over pattern (i never moves back)',
+  '  if text[i]==pat[j]: i++, j++',
+  '  else if j>0: j = lps[j-1]   // fallback, keep i',
+  '  else i++',
+  '  if j==m: match at i-m'],
+ build(inp){const text=(inp.text||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,26)||'ABABDABACDABABCABAB';
+  const pat=(inp.pat||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,14)||'ABABCABAB';
+  const steps=[],lps=Array(pat.length).fill(0);
+  const row=(s,cur,win,offset)=>'<div class="kmp-row">'+
+    (offset?`<span class="kmp-cell spacer" style="width:${offset*30}px"></span>`:'')+
+    s.split('').map((c,i)=>`<span class="kmp-cell${i===cur?' cur':win&&win.has(i)?' win':''}">${c}</span>`).join('')+'</div>';
+  const aux=cur=>tableHtml(['j',...pat.split('')],[[{v:'lps'},
+    ...lps.map((v,i)=>({v,cls:i===cur?'cur':''}))]]);
+  const snap=(view,explain,line,auxCur,out)=>steps.push({view,aux:aux(auxCur),
+    out:out||[],explain,line});
+  snap(row(pat,null,null,0),
+    `Phase 1: build the LPS table for pattern "${pat}". lps[j] = length of the longest proper prefix of pat[0..j] that is also a suffix. It is the pattern matched against itself.`,0,null);
+  let len=0;
+  for(let i=1;i<pat.length;){
+    if(pat[i]===pat[len]){lps[i]=++len;
+      snap(row(pat,i,new Set(Array.from({length:len},(_,k)=>i-len+1+k)),0),
+        `pat[${i}]="${pat[i]}" extends the current border: lps[${i}] = ${len}. Prefix "${pat.slice(0,len)}" is also the suffix ending at ${i}.`,0,i);
+      i++;}
+    else if(len>0){const nl=lps[len-1];
+      snap(row(pat,i,null,0),
+        `pat[${i}]="${pat[i]}" ≠ pat[${len}]="${pat[len]}". Fall back: len = lps[${len-1}] = ${nl} and retry the same i — no restart.`,0,i);
+      len=nl;}
+    else{lps[i]=0;
+      snap(row(pat,i,null,0),`pat[${i}]="${pat[i]}" starts no border: lps[${i}] = 0.`,0,i);i++;}}
+  snap(row(text,null,null,0)+row(pat,null,null,0),
+    `LPS complete: [${lps.join(', ')}]. Phase 2: scan the text. The text pointer i only moves forward — that is the O(n+m) guarantee.`,1,null);
+  let j=0,found=-1;
+  for(let i=0;i<text.length;i++){
+    while(j>0&&text[i]!==pat[j]){const nj=lps[j-1];
+      snap(row(text,i,new Set(Array.from({length:j},(_,k)=>i-j+k)),0)+row(pat,j,null,i-j),
+        `Mismatch: text[${i}]="${text[i]}" ≠ pat[${j}]="${pat[j]}" after matching ${j} char(s). Naive search would back i up; KMP sets j = lps[${j-1}] = ${nj} — the prefix "${pat.slice(0,nj)}" is already matched. i stays at ${i}.`,3,j-1);
+      j=nj;}
+    if(text[i]===pat[j]){j++;
+      snap(row(text,i,new Set(Array.from({length:j},(_,k)=>i-j+1+k)),0)+row(pat,j-1,null,i-j+1),
+        `Match text[${i}]="${text[i]}" = pat[${j-1}]. Matched ${j}/${pat.length}.`,2,j-1);
+      if(j===pat.length){found=i-j+1;break;}}
+    else snap(row(text,i,null,0)+row(pat,0,null,i),
+      `text[${i}]="${text[i]}" ≠ pat[0]="${pat[0]}" and j=0 — nothing to fall back to, just advance i.`,4,0);}
+  snap(row(text,null,found>=0?new Set(Array.from({length:pat.length},(_,k)=>found+k)):null,0)+
+    (found>=0?row(pat,null,null,found):''),
+    found>=0?`Full match at index ${found}. The text pointer never moved backward — total comparisons are O(n+m), even on adversarial inputs like AAAA…B.`
+      :`Reached end of text — "${pat}" does not occur in "${text}". Still O(n+m): every fallback strictly shrinks j, and j only grows with i.`,5,
+    null,found>=0?[`match at ${found}`]:['no match']);
+  return steps;}};}
+function lcaModule(){return{inputs:()=>treeInputs().map(f=>f.id==='tree'?{...f,val:'6,2,8,0,4,7,9,_,_,3,5'}:f).concat([
+  {id:'p',label:'Node p',val:'3'},{id:'q',label:'Node q',val:'5'},
+  {id:'mode',label:'Mode: bst or tree',val:'bst'}]),
+ auxTitle:'Search path',
+ code:['// BST: walk down from root',
+  'if p,q both < node: go left',
+  'if p,q both > node: go right',
+  'else: node is the LCA (split point)',
+  '// general tree: recurse; node reporting',
+  '// one target from each side is the LCA'],
+ build(inp){const root=parseTree(inp.tree),p=+inp.p,q=+inp.q;
+  const mode=(inp.mode||'bst').trim().toLowerCase()==='tree'?'tree':'bst';
+  const steps=[],path=[];
+  const findNode=(n,v)=>!n?null:n.v===v?n:findNode(n.l,v)||findNode(n.r,v);
+  const pNode=findNode(root,p),qNode=findNode(root,q);
+  const snap=(cur,explain,line,out)=>steps.push({
+    view:svgTree(root,{cur,done:new Set(path),
+      frontier:new Set([pNode,qNode].filter(Boolean)),
+      labels:new Map([[pNode,'p'],[qNode,'q']].filter(([n])=>n))}),
+    aux:path.length?stackHtml(path.map(n=>`visited ${n.v}`),'path'):'<p class="aux-empty">No nodes visited yet</p>',
+    out:out||[],explain,line});
+  if(!root||!pNode||!qNode){snap(null,'Both p and q must exist in the tree. Check the values and try again.',0);return steps;}
+  if(mode==='bst'){let n=root;
+    snap(null,`BST mode: find LCA(${p}, ${q}). At each node, compare both targets — the first node where they split (or one equals the node) is the answer.`,0);
+    while(n){path.push(n);
+      if(p<n.v&&q<n.v){snap(n,`Both ${p} and ${q} are < ${n.v} — LCA is in the left subtree. Go left; right side is irrelevant.`,1);n=n.l;}
+      else if(p>n.v&&q>n.v){snap(n,`Both ${p} and ${q} are > ${n.v} — go right.`,2);n=n.r;}
+      else{snap(n,`${n.v} is the split point: ${p} and ${q} diverge here (or one of them is this node). LCA(${p}, ${q}) = ${n.v}, found in ${path.length} step(s) — O(h), no need to visit the whole tree.`,3,[`LCA = ${n.v}`]);break;}}}
+  else{snap(null,`General-tree mode: recurse everywhere. A node that hears "found one" from its left subtree and "found the other" from its right is the LCA.`,4);
+    const reports=new Set();let answer=null;
+    (function f(n){if(!n)return null;
+      if(n.v===p||n.v===q){reports.add(n);
+        snap(n,`Node ${n.v} is one of the targets — report "${n.v} found below" to the parent. (If the other target is in its subtree, this node is still the LCA.)`,4);
+        return n;}
+      const L=f(n.l),R=f(n.r);
+      if(L&&R){path.push(n);answer=n.v;
+        snap(n,`Node ${n.v} heard ${L.v} from the left and ${R.v} from the right — first node where the targets meet. LCA(${p}, ${q}) = ${n.v}.`,5,[`LCA = ${n.v}`]);
+        return n;}
+      if(L||R)snap(n,`Node ${n.v}: only one side reported (${(L||R).v}) — pass it up unchanged.`,5);
+      return L||R;})(root);
+    snap(null,`Done — LCA(${p}, ${q}) = ${answer}. The general-tree version visits every node (O(n)); the BST version uses ordering to walk one path (O(h)). Switch Mode to "bst" to compare.`,5,[`LCA = ${answer}`]);}
+  return steps;}};}
+function validateBstModule(){return{inputs:()=>[
+  {id:'tree',label:'Tree (level-order, _ = none)',val:'5,1,4,_,_,3,6'},
+  {id:'rand',label:'',type:'button',val:'🎲 Toggle valid/invalid'}],
+ auxTitle:'Bounds stack',
+ randomize(){const el=$('#in-tree');if(!el)return;
+   el.value=el.value.startsWith('5,1,4')?'5,1,7,_,_,6,8':'5,1,4,_,_,3,6';rebuild();},
+ code:['function valid(node, lo, hi) {',
+  '  if (!node) return true;',
+  '  if (node.val <= lo || node.val >= hi) return false;',
+  '  return valid(node.left, lo, node.val)',
+  '      && valid(node.right, node.val, hi); }'],
+ build(inp){const root=parseTree(inp.tree),steps=[],done=new Set(),stack=[];
+  const fmt=v=>v===-Infinity?'-∞':v===Infinity?'∞':v;
+  const snap=(cur,explain,line,out)=>steps.push({
+    view:svgTree(root,{cur,done:new Set(done)}),
+    aux:stack.length?stackHtml([...stack],'bounds'):'<p class="aux-empty">(empty)</p>',
+    out:out||[],explain,line});
+  snap(null,'Every node must lie inside a (low, high) window inherited from ALL its ancestors. Parent-only checks are the classic bug — watch for it.',0);
+  let valid=true;
+  (function f(n,lo,hi){if(!n||!valid)return;
+    stack.push(`${n.v} ∈ (${fmt(lo)}, ${fmt(hi)})`);
+    if(n.v<=lo||n.v>=hi){valid=false;
+      snap(n,`Node ${n.v} must satisfy ${fmt(lo)} < ${n.v} < ${fmt(hi)} — violated! ${hi!==Infinity&&n.v>=hi?`An ancestor capped this subtree below ${hi}.`:''}${lo!==-Infinity&&n.v<=lo?`An ancestor floored this subtree above ${lo}.`:''} A parent-only check might have passed this node; the inherited bound catches it. NOT a valid BST.`,2,['invalid ✗']);
+      stack.pop();return;}
+    snap(n,`Node ${n.v}: ${fmt(lo)} < ${n.v} < ${fmt(hi)} ✓. Recurse left with high=${n.v}, right with low=${n.v} — bounds only ever narrow.`,3);
+    done.add(n);f(n.l,lo,n.v);if(valid)f(n.r,n.v,hi);stack.pop();
+  })(root,-Infinity,Infinity);
+  if(valid)snap(null,'Every node respected its inherited bounds — valid BST. Equivalently, in-order traversal would be strictly increasing.',1,['valid ✓']);
+  return steps;}};}
+function rotatedModule(){return{inputs:()=>[
+  {id:'arr',label:'Rotated sorted array',val:'4,5,6,7,0,1,2'},
+  {id:'target',label:'Target',val:'0'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random rotation'}],
+ auxTitle:'Search range',
+ randomize(){const base=shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,8).sort((x,y)=>x-y);
+   const k=rnd(1,7),rot=base.slice(k).concat(base.slice(0,k));
+   const el=$('#in-arr');if(el)el.value=rot.join(',');
+   const t=$('#in-target');if(t)t.value=base[rnd(0,base.length-1)];rebuild();},
+ code:['while (l<=r) { m=(l+r)>>1;',
+  '  if (a[m]===target) return m;',
+  '  if (a[l]<=a[m])  // left half sorted',
+  '    target in [a[l],a[m]) ? r=m-1 : l=m+1;',
+  '  else             // right half sorted',
+  '    target in (a[m],a[r]] ? l=m+1 : r=m-1; }'],
+ build(inp){const a=parseNums(inp.arr,[4,5,6,7,0,1,2]),t=+inp.target||0,steps=[];
+  let l=0,r=a.length-1;
+  const snap=(m,explain,line,done)=>{const out=new Set();
+    for(let i=0;i<a.length;i++)if(i<l||i>r)out.add(i);
+    steps.push({view:arrHtml(a,{cur:m,out,done,
+      ptrs:{[l]:'L▼',[r]:'R▼',...(m!=null?{[m]:'M▼'}:{})}}),
+      aux:tableHtml(['',''],[[{v:'range'},{v:`[${l}..${r}]`}],[{v:'target'},{v:t}]]),
+      out:done?[`index ${m}`]:[],explain,line});};
+  snap(null,`Searching ${t} in a rotated sorted array. The rotation breaks global sortedness, but at any mid, at least one half is perfectly sorted — that half can be range-checked.`,0);
+  while(l<=r){const m=(l+r)>>1;
+    if(a[m]===t){snap(m,`a[${m}] = ${t} — found. Still O(log n): every step discarded half the range.`,1,new Set([m]));return steps;}
+    if(a[l]<=a[m]){const inside=t>=a[l]&&t<a[m];
+      snap(m,`Left half [${l}..${m}] is sorted (${a[l]}..${a[m]}). Target ${t} ${inside?`lies in [${a[l]}, ${a[m]}) — keep left, r=${m-1}.`:`is outside [${a[l]}, ${a[m]}) — it must be in the rotated right part, l=${m+1}.`}`,inside?3:3);
+      if(inside)r=m-1;else l=m+1;}
+    else{const inside=t>a[m]&&t<=a[r];
+      snap(m,`Right half [${m}..${r}] is sorted (${a[m]}..${a[r]}); the rotation point is in the left half. Target ${t} ${inside?`lies in (${a[m]}, ${a[r]}] — keep right, l=${m+1}.`:`is outside (${a[m]}, ${a[r]}] — go left, r=${m-1}.`}`,5);
+      if(inside)l=m+1;else r=m-1;}}
+  snap(null,`Range empty — ${t} is not present.`,0,[]);
+  steps[steps.length-1].out=['not found'];
+  return steps;}};}
+function barsHtml(a,st={}){const max=Math.max(...a,1);
+  return'<div class="bars">'+a.map((v,i)=>{
+    const cls=i===st.cur?'cur':st.done&&st.done.has(i)?'done':st.win&&st.win.has(i)?'win':st.out&&st.out.has(i)?'out':'';
+    return`<div class="barcol"><span class="barval">${v}</span><div class="bar ${cls}" style="height:${Math.max(v/max*150,8)}px"></div><span class="baridx">${i}</span></div>`;}).join('')+'</div>';}
+function quicksortModule(){return{inputs:()=>[
+  {id:'arr',label:'Array',val:'7,2,9,4,1,8,3,6'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Partition state',
+ randomize(){const el=$('#in-arr');
+   if(el)el.value=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,8).join(',');rebuild();},
+ code:['quicksort(lo, hi):',
+  '  pivot = a[hi]; i = lo  // boundary: a[lo..i) < pivot',
+  '  for j in lo..hi-1:',
+  '    if a[j] < pivot: swap(a[i],a[j]); i++',
+  '  swap(a[i], a[hi])  // pivot lands home',
+  '  quicksort(lo, i-1); quicksort(i+1, hi)'],
+ build(inp){const a=parseNums(inp.arr,[7,2,9,4,1,8,3,6]).slice(0,10),steps=[],done=new Set();
+  const snap=(st,explain,line,aux)=>steps.push({view:barsHtml(a,{done:new Set(done),...st}),
+    aux:aux||'<p class="aux-empty">—</p>',out:done.size?[...done].sort((x,y)=>x-y).map(i=>a[i]):[],explain,line});
+  snap({},'Quicksort: partition around a pivot so it lands in its final position, then recurse on each side independently. Green = already home forever.',0);
+  (function qs(lo,hi){if(lo>hi)return;
+    if(lo===hi){done.add(lo);snap({cur:lo},`Single element ${a[lo]} at index ${lo} — trivially sorted, it is home.`,5);return;}
+    const pivot=a[hi];let i=lo;
+    const win=new Set();for(let k=lo;k<=hi;k++)win.add(k);
+    snap({cur:hi,win},`Partition [${lo}..${hi}] around pivot ${pivot} (last element). Boundary i=${i}: everything in [${lo}..i) is < ${pivot}. Scan j from ${lo} to ${hi-1}.`,1,
+      tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i}],[{v:'range'},{v:`[${lo}..${hi}]`}]]));
+    for(let j=lo;j<hi;j++){
+      if(a[j]<pivot){if(i!==j)[a[i],a[j]]=[a[j],a[i]];
+        snap({cur:j,win},`a[${j}]=${a[i]} < pivot ${pivot} — swap it across the boundary to index ${i}, advance i to ${i+1}.`,3,
+          tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i+1}]]));i++;}
+      else snap({cur:j,win},`a[${j}]=${a[j]} ≥ pivot ${pivot} — leave it on the right side, boundary stays at ${i}.`,3,
+        tableHtml(['',''],[[{v:'pivot'},{v:pivot}],[{v:'boundary i'},{v:i}]]));}
+    [a[i],a[hi]]=[a[hi],a[i]];done.add(i);
+    snap({cur:i},`Swap pivot into index ${i}. ${pivot} is now in its final sorted position — everything left is smaller, everything right is larger. Recurse on [${lo}..${i-1}] and [${i+1}..${hi}]; they never interact again.`,4);
+    qs(lo,i-1);qs(i+1,hi);
+  })(0,a.length-1);
+  snap({},`Sorted: [${a.join(', ')}]. Average O(n log n); worst O(n²) when pivots are extreme — random or median-of-three pivots guard against it.`,5);
+  steps[steps.length-1].out=[...a];
+  return steps;}};}
+function mergesortModule(){return{inputs:()=>[
+  {id:'arr',label:'Array',val:'7,2,9,4,1,8,3,6'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Merge state',
+ randomize(){const el=$('#in-arr');
+   if(el)el.value=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,8).join(',');rebuild();},
+ code:['mergesort(a): if len<2 return a',
+  '  L = mergesort(left half); R = mergesort(right half)',
+  '  merge: repeatedly take smaller front of L, R',
+  '  append whichever half remains'],
+ build(inp){const orig=parseNums(inp.arr,[7,2,9,4,1,8,3,6]).slice(0,10),steps=[];
+  let a=[...orig];
+  const snap=(st,explain,line,aux,out)=>steps.push({view:barsHtml(a,st),
+    aux:aux||'<p class="aux-empty">—</p>',out:out||[],explain,line});
+  snap({},'Mergesort: split until single elements (trivially sorted), then merge pairs of sorted runs. The split is free; merging is the work. Watch segments turn green as they become sorted runs.',0);
+  const sortedSegs=[];
+  (function ms(lo,hi){ // sorts a[lo..hi] inclusive
+    if(lo>=hi){snap({cur:lo},`Segment [${lo}..${hi}] has one element (${a[lo]}) — already sorted.`,0);return;}
+    const mid=(lo+hi)>>1;
+    const win=new Set();for(let k=lo;k<=hi;k++)win.add(k);
+    snap({win},`Split [${lo}..${hi}] into [${lo}..${mid}] and [${mid+1}..${hi}]. Sort each half first.`,1);
+    ms(lo,mid);ms(mid+1,hi);
+    const L=a.slice(lo,mid+1),R=a.slice(mid+1,hi+1),merged=[];
+    let i=0,j=0;
+    snap({win},`Merge sorted halves L=[${L.join(', ')}] and R=[${R.join(', ')}]: repeatedly take the smaller front element.`,2,
+      tableHtml(['L','R','merged'],[[{v:L.join(' ')||'—'},{v:R.join(' ')||'—'},{v:'—'}]]));
+    while(i<L.length&&j<R.length){
+      const takeL=L[i]<=R[j];const v=takeL?L[i++]:R[j++];merged.push(v);
+      a.splice(lo,merged.length,...merged);
+      snap({cur:lo+merged.length-1,win},
+        `Fronts: L=${i<=L.length?L[i- (takeL?1:0)]:'—'} vs R=${R[j-(takeL?0:1)]} — take ${v} from ${takeL?'L':'R'}${takeL&&L[i-1]===R[j]?' (tie goes left: that is what makes mergesort stable)':''}. Merged so far: [${merged.join(', ')}].`,2,
+        tableHtml(['L left','R left','merged'],[[{v:L.slice(i).join(' ')||'—'},{v:R.slice(j).join(' ')||'—'},{v:merged.join(' ')}]]));}
+    const rest=L.slice(i).concat(R.slice(j));
+    rest.forEach(v=>merged.push(v));
+    a.splice(lo,hi-lo+1,...merged);
+    const done=new Set();for(let k=lo;k<=hi;k++)done.add(k);
+    snap({done},rest.length?`One half exhausted — append the rest [${rest.join(', ')}] wholesale. Segment [${lo}..${hi}] is now sorted: [${merged.join(', ')}].`
+      :`Segment [${lo}..${hi}] merged and sorted: [${merged.join(', ')}].`,3);
+  })(0,a.length-1);
+  const all=new Set(a.map((_,i)=>i));
+  snap({done:all},`Sorted: [${a.join(', ')}]. Guaranteed O(n log n) — log n levels, O(n) merge work per level — at the cost of O(n) extra space.`,2,null,[...a]);
+  return steps;}};}
+
 /* ---------- registry & engine ---------- */
 const MODULES=[
  {id:'pre',group:'Trees',label:'Pre-order',make:()=>dfsModule('pre')},
@@ -872,7 +1493,20 @@ const MODULES=[
  {id:'combsum',group:'Backtracking',label:'Combination sum',make:combSumModule},
  {id:'nqueens',group:'Backtracking',label:'N-Queens',make:nQueensModule},
  {id:'wordsearch',group:'Backtracking',label:'Word search',make:wordSearchModule},
- {id:'genparens',group:'Backtracking',label:'Generate parentheses',make:genParensModule}];
+ {id:'genparens',group:'Backtracking',label:'Generate parentheses',make:genParensModule},
+ {id:'hashmap',group:'Hashing & Tries',label:'Hash map internals',make:hashmapModule},
+ {id:'trie',group:'Hashing & Tries',label:'Trie',make:trieModule},
+ {id:'unionfind',group:'Graphs',label:'Union-Find',make:unionFindModule},
+ {id:'islands',group:'Graphs',label:'Number of islands',make:islandsModule},
+ {id:'mergeintervals',group:'Arrays',label:'Merge intervals',make:mergeIntervalsModule},
+ {id:'kadane',group:'Arrays',label:"Kadane's max subarray",make:kadaneModule},
+ {id:'prefixsums',group:'Arrays',label:'Prefix sums',make:prefixModule},
+ {id:'rotated',group:'Arrays',label:'Rotated array search',make:rotatedModule},
+ {id:'kmp',group:'Strings',label:'KMP matching',make:kmpModule},
+ {id:'lca',group:'Trees',label:'Lowest common ancestor',make:lcaModule},
+ {id:'validatebst',group:'Trees',label:'Validate BST',make:validateBstModule},
+ {id:'quicksort',group:'Sorting',label:'Quicksort partition',make:quicksortModule},
+ {id:'mergesort',group:'Sorting',label:'Mergesort',make:mergesortModule}];
 let cur=null,mod=null,steps=[],idx=0,timer=null,curGroup='Trees';
 function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#btn-play').textContent='▶ Play';}}
 function render(){const s=steps[idx];if(!s)return;
