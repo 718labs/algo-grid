@@ -48,8 +48,37 @@ function heapExtractAll(a){const h=[...a],out=[];
   for(let i=(h.length>>1)-1;i>=0;i--)down(i);
   while(h.length){out.push(h[0]);const last=h.pop();if(h.length){h[0]=last;down(0);}}
   return out;}
+function subsets(a){const out=[];
+  (function f(s,p){out.push([...p]);for(let i=s;i<a.length;i++){p.push(a[i]);f(i+1,p);p.pop();}})(0,[]);
+  return out;}
+function permutations(a){const out=[],used=Array(a.length).fill(false);
+  (function f(p){if(p.length===a.length){out.push([...p]);return;}
+    for(let i=0;i<a.length;i++){if(used[i])continue;used[i]=true;p.push(a[i]);f(p);p.pop();used[i]=false;}})([]);
+  return out;}
+function combinationSum(c,t){const cand=[...new Set(c)].filter(x=>x>0).sort((x,y)=>x-y),out=[];
+  (function f(s,p,sum){if(sum===t){out.push([...p]);return;}
+    for(let i=s;i<cand.length;i++){if(sum+cand[i]>t)break;p.push(cand[i]);f(i,p,sum+cand[i]);p.pop();}})(0,[],0);
+  return out;}
+function nQueens(n){const sols=[],cols=[];
+  const safe=(r,c)=>cols.every((qc,qr)=>qc!==c&&Math.abs(qc-c)!==r-qr);
+  (function f(r){if(r===n){sols.push([...cols]);return;}
+    for(let c=0;c<n;c++)if(safe(r,c)){cols.push(c);f(r+1);cols.pop();}})(0);
+  return sols;}
+function wordSearch(board,word){const R=board.length,C=board[0]?board[0].length:0,seen=new Set();
+  const dfs=(r,c,i)=>{if(i===word.length)return true;
+    if(r<0||c<0||r>=R||c>=C||seen.has(r+','+c)||board[r][c]!==word[i])return false;
+    seen.add(r+','+c);
+    const ok=dfs(r+1,c,i+1)||dfs(r-1,c,i+1)||dfs(r,c+1,i+1)||dfs(r,c-1,i+1);
+    seen.delete(r+','+c);return ok;};
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(dfs(r,c,0))return true;
+  return false;}
+function genParens(n){const out=[];
+  (function f(s,o,c){if(s.length===2*n){out.push(s);return;}
+    if(o<n)f(s+'(',o+1,c);if(c<o)f(s+')',o,c+1);})('',0,0);
+  return out;}
 if(typeof module!=='undefined')module.exports={treeFromLevel,traversals,dijkstra,topoSort,
-  twoPointer,slidingMax,binSearch,nextGreater,heapExtractAll,GRAPH,DAG};
+  twoPointer,slidingMax,binSearch,nextGreater,heapExtractAll,GRAPH,DAG,
+  subsets,permutations,combinationSum,nQueens,wordSearch,genParens};
 
 /* ---------- render helpers ---------- */
 function layoutTree(root){let x=0;const pos=new Map();let maxD=0;
@@ -122,7 +151,14 @@ parens:{t:'Valid Parentheses',tag:'Stack · Easy',body:`<p><b>Problem.</b> Brack
 monotonic:{t:'Monotonic Stack — Next Greater',tag:'Stack · Medium',body:`<p><b>Problem.</b> For each element find the next larger one to its right. Keep a stack of indices with <b>decreasing</b> values; a new element pops and answers everything smaller than it.</p><p><b>Example.</b> <code>[2,1,2,4,3]</code> → <code>[4,2,4,-1,-1]</code>.</p><p><b>Recognize it:</b> next greater/smaller, daily temperatures, largest rectangle in histogram, stock span.</p><p><b>Complexity:</b> O(n) — each index pushed/popped once.</p>`},
 heap:{t:'Heap Insert & Extract-Min',tag:'Heap · Medium',body:`<p><b>Problem.</b> A binary heap is a complete tree stored in an <b>array</b>: children of i live at 2i+1 and 2i+2. Insert appends and <b>bubbles up</b>; extract-min moves the last element to the root and <b>bubbles down</b>.</p><p><b>Example.</b> Extracting repeatedly yields sorted order — that's heapsort.</p><p><b>Recognize it:</b> top-K, merge K sorted lists, median stream, Dijkstra's priority queue.</p><p><b>Complexity:</b> O(log n) insert/extract, O(1) peek.</p>`},
 heapify:{t:'Heapify (Build Heap)',tag:'Heap · Medium',body:`<p><b>Problem.</b> Turn an arbitrary array into a heap by bubbling down from the last parent to the root. Leaves are already valid heaps, so start at index n/2−1.</p><p><b>Example.</b> <code>[9,4,7,1,8,2]</code> becomes a valid min-heap in a few swaps.</p><p><b>Recognize it:</b> "build a heap from an array" — and the surprise: it's O(n), not O(n log n).</p><p><b>Complexity:</b> O(n) time, O(1) extra space.</p>`},
-qstacks:{t:'Queue from Two Stacks',tag:'Stack & Queue · Easy',body:`<p><b>Problem.</b> Implement FIFO queue with two LIFO stacks: push onto <b>in</b>; to dequeue, if <b>out</b> is empty, pour all of in into out (reversing order), then pop.</p><p><b>Example.</b> Enqueue 1,2,3 → dequeue returns 1, then 2, then 3.</p><p><b>Recognize it:</b> amortized analysis questions; each element moves stacks at most once.</p><p><b>Complexity:</b> amortized O(1) per operation.</p>`}};
+qstacks:{t:'Queue from Two Stacks',tag:'Stack & Queue · Easy',body:`<p><b>Problem.</b> Implement FIFO queue with two LIFO stacks: push onto <b>in</b>; to dequeue, if <b>out</b> is empty, pour all of in into out (reversing order), then pop.</p><p><b>Example.</b> Enqueue 1,2,3 → dequeue returns 1, then 2, then 3.</p><p><b>Recognize it:</b> amortized analysis questions; each element moves stacks at most once.</p><p><b>Complexity:</b> amortized O(1) per operation.</p>`},
+subsets:{t:'Subsets (Power Set)',tag:'Backtracking · Medium',body:`<p><b>Problem.</b> Given distinct numbers, return <b>every subset</b> — the power set. Backtracking builds a path, records it at every node, then tries extending it with each remaining element: <b>choose → explore → unchoose</b>.</p><p><b>Example.</b> <code>[1,2,3]</code> → <code>[], [1], [1,2], [1,2,3], [1,3], [2], [2,3], [3]</code> — 8 = 2³ subsets.</p><p><b>Recognize it:</b> "all subsets / all combinations", include-or-skip decisions, start-index loop to avoid duplicates like [1,2] vs [2,1].</p><p><b>Complexity:</b> O(n·2ⁿ) time (copying each subset), O(n) recursion depth.</p>`},
+permutations:{t:'Permutations',tag:'Backtracking · Medium',body:`<p><b>Problem.</b> Return every <b>ordering</b> of the input. A <code>used[]</code> array marks elements already in the current path; at each step try every unused element, recurse, then unmark.</p><p><b>Example.</b> <code>[1,2,3]</code> → 6 permutations: <code>123, 132, 213, 231, 312, 321</code>.</p><p><b>Recognize it:</b> "all orderings/arrangements", scheduling orders, string permutations. Order matters here — unlike subsets, [1,2] and [2,1] are different answers.</p><p><b>Complexity:</b> O(n·n!) time, O(n) extra space besides output.</p>`},
+combsum:{t:'Combination Sum',tag:'Backtracking + Pruning · Medium',body:`<p><b>Problem.</b> Given distinct candidates and a target, find all combinations summing to the target. Each candidate may be <b>reused unlimited times</b> — recurse with the same index, not index+1. Sorted candidates let us <b>prune</b>: once the sum overshoots, every later candidate overshoots too.</p><p><b>Example.</b> Candidates <code>[2,3,6,7]</code>, target 7 → <code>[2,2,3]</code> and <code>[7]</code>.</p><p><b>Recognize it:</b> combinations hitting an exact sum, coin-change enumeration (counting version is DP), "reuse allowed" is the tell for same-index recursion.</p><p><b>Complexity:</b> exponential in target/min-candidate worst case; pruning cuts it hard in practice.</p>`},
+nqueens:{t:'N-Queens',tag:'Backtracking + Constraints · Hard',body:`<p><b>Problem.</b> Place n queens on an n×n board so none attack each other — no shared row, column, or diagonal. Place one queen per row, try each column, and <b>backtrack</b> the moment a row has no safe square.</p><p><b>Example.</b> n=4 has exactly 2 solutions (queens in columns 1,3,0,2 and its mirror 2,0,3,1). n=8 has 92.</p><p><b>Recognize it:</b> constraint satisfaction — Sudoku solver, graph coloring, "place items so no two conflict". Track columns and both diagonal families in sets for O(1) safety checks.</p><p><b>Complexity:</b> roughly O(n!) worst case, far less with pruning; O(n) space.</p>`},
+wordsearch:{t:'Word Search',tag:'Grid DFS Backtracking · Medium',body:`<p><b>Problem.</b> Given a letter grid and a word, can the word be traced through adjacent cells (up/down/left/right), using each cell at most once? DFS from every matching start cell, marking cells visited on the way in and <b>unmarking on the way out</b> so other paths can reuse them.</p><p><b>Example.</b> On <code>ABCE/SFCS/ADEE</code>, <code>ABCCED</code> traces successfully; <code>ABCB</code> fails — it would need the B twice.</p><p><b>Recognize it:</b> path existence on a grid, Boggle-style search, maze with a target sequence. The unmark-on-backtrack is the step everyone forgets.</p><p><b>Complexity:</b> O(R·C·4^L) worst case for word length L; pruning by letter mismatch makes it fast in practice.</p>`},
+genparens:{t:'Generate Parentheses',tag:'Backtracking + Pruning · Medium',body:`<p><b>Problem.</b> Generate all well-formed strings of n pairs of parentheses. Two counters drive it: add <code>(</code> while open &lt; n; add <code>)</code> only while <b>close &lt; open</b> — that one rule prunes every invalid prefix before it grows.</p><p><b>Example.</b> n=3 → 5 strings: <code>((())), (()()), (())(), ()(()), ()()()</code> — the Catalan number C₃.</p><p><b>Recognize it:</b> balanced sequences, valid bracket generation, anything counted by Catalan numbers.</p><p><b>Complexity:</b> O(4ⁿ/√n) — proportional to the Catalan count of answers.</p>`},
+};
 
 /* ---------- tree modules ---------- */
 function treeInputs(){return[
@@ -470,6 +506,346 @@ function heapifyModule(){return{inputs:()=>[{id:'arr',label:'Array to heapify',v
   snap(0,`Valid min-heap: [${h.join(', ')}], minimum ${h[0]} at the root. Total work is O(n) — most nodes are near the leaves and barely move.`,2);
   steps[steps.length-1].out=h;return steps;}};}
 
+/* ---------- backtracking modules ---------- */
+/* Recursion-tree recorder: the full tree is laid out once (fixed positions),
+   nodes reveal as the search enters them, so the tree grows without jitter. */
+function svgRec(root,visible,status){
+  let leaf=0,maxD=0;const pos=new Map();
+  (function f(n,d){maxD=Math.max(maxD,d);
+    if(!n.children.length){pos.set(n.id,{x:leaf++,d});}
+    else{n.children.forEach(c=>f(c,d+1));
+      const xs=n.children.map(c=>pos.get(c.id).x);
+      pos.set(n.id,{x:(xs[0]+xs[xs.length-1])/2,d});}})(root,0);
+  const slot=60,W=Math.max(340,leaf*slot),H=(maxD+1)*68+16;
+  const X=n=>(pos.get(n.id).x+0.5)*slot+(W-leaf*slot)/2;
+  const Y=n=>36+pos.get(n.id).d*68;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px" role="img">`;
+  (function edges(n){n.children.forEach(c=>{
+    if(visible.has(c.id)){
+      s+=`<line class="edge${status.get(c.id)==='cur'?' hot':''}" x1="${X(n)}" y1="${Y(n)+15}" x2="${X(c)}" y2="${Y(c)-15}"/>`;
+      if(c.edge)s+=`<text class="edge-lbl" x="${(X(n)+X(c))/2}" y="${(Y(n)+Y(c))/2}">${esc(c.edge)}</text>`;}
+    edges(c);});})(root);
+  (function nodes(n){if(visible.has(n.id)){
+      const w=Math.min(128,Math.max(38,n.label.length*7.6+18));
+      s+=`<g class="rnode ${status.get(n.id)||''}"><rect x="${X(n)-w/2}" y="${Y(n)-15}" width="${w}" height="30" rx="15"/><text x="${X(n)}" y="${Y(n)}">${esc(n.label)}</text></g>`;}
+    n.children.forEach(nodes);})(root);
+  return s+'</svg>';}
+function btRecorder(){let id=0,root=null;const visible=new Set(),status=new Map(),stack=[];
+  return{
+   mk(label,edge,parent){const n={id:id++,label,edge:edge||'',children:[]};
+     if(parent)parent.children.push(n);else root=n;return n;},
+   enter(n){visible.add(n.id);stack.push(n.id);
+     stack.forEach((x,i)=>status.set(x,i===stack.length-1?'cur':'path'));},
+   leave(n,final){stack.pop();status.set(n.id,final||'done');
+     if(stack.length)status.set(stack[stack.length-1],'cur');},
+   mark(n,st){visible.add(n.id);status.set(n.id,st);},
+   view(){const v=new Set(visible),st=new Map(status);return()=>svgRec(root,v,st);}};}
+const pathAux=(path,label)=>`<p class="aux-empty">${label}</p>`+(path.length?
+  `<div class="qbox">${path.map((v,i)=>`<div class="frame${i===path.length-1?' top':''}">${esc(v)}</div>`).join('')}</div>`
+  :'<p class="aux-empty">(empty path)</p>');
+const fmtPath=p=>'['+p.join(',')+']';
+
+function subsetsModule(){return{inputs:()=>[
+  {id:'arr',label:'Array (max 5)',val:'1,2,3'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Current path',
+ randomize(){const a=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,rnd(3,4)).sort((x,y)=>x-y);
+   const el=$('#in-arr');if(el)el.value=a.join(',');rebuild();},
+ code:['function subsets(a) { const out = [];','  (function dfs(start, path) {',
+  '    out.push([...path]);      // record every node',
+  '    for (let i = start; i < a.length; i++) {',
+  '      path.push(a[i]);        // choose',
+  '      dfs(i + 1, path);       // explore',
+  '      path.pop();             // unchoose',
+  '    } })(0, []); return out; }'],
+ build(inp){const a=[...new Set(parseNums(inp.arr,[1,2,3]))].slice(0,5);
+  const rec=btRecorder(),steps=[],results=[];
+  const snap=(path,explain,line)=>steps.push({view:rec.view(),
+    aux:pathAux(path,'path (this node = one subset)'),
+    out:results.map(fmtPath),explain,line});
+  const root=rec.mk('[]','',null);
+  (function dfs(start,path,node,how){
+    rec.enter(node);results.push([...path]);
+    snap(path,how+` Record ${fmtPath(path)} — every node in this tree is one subset, including the empty one.`,2);
+    for(let i=start;i<a.length;i++){
+      const child=rec.mk(fmtPath([...path,a[i]]),'+'+a[i],node);
+      path.push(a[i]);
+      dfs(i+1,path,child,`Choose ${a[i]} (index ${i}). Starting the loop at ${i+1} next is what prevents duplicates like [2,1].`);
+      path.pop();
+      snap(path,`Unchoose ${a[i]} — pop it off the path, back to ${fmtPath(path)}.${i+1<a.length?` Next try choosing ${a[i+1]} instead.`:' No more choices at this level; return to the caller.'}`,6);}
+    rec.leave(node,'result');
+  })(0,[],root,'Start with the empty path.');
+  steps.push({view:rec.view(),aux:pathAux([],'path'),
+    out:results.map(fmtPath),
+    explain:`Done: ${results.length} subsets = 2^${a.length}. Each element is independently in or out — the tree is that decision, drawn.`,line:7});
+  return steps;}};}
+
+function permutationsModule(){return{inputs:()=>[
+  {id:'arr',label:'Array (max 4)',val:'1,2,3'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'used[] + path',
+ randomize(){const a=shuffle([1,2,3,4,5,6]).slice(0,rnd(3,4));
+   const el=$('#in-arr');if(el)el.value=a.join(',');rebuild();},
+ code:['function permute(a) { const out = [], used = Array(a.length).fill(false);',
+  '  (function dfs(path) {',
+  '    if (path.length === a.length) { out.push([...path]); return; }',
+  '    for (let i = 0; i < a.length; i++) {',
+  '      if (used[i]) continue;',
+  '      used[i] = true; path.push(a[i]);   // choose',
+  '      dfs(path);                          // explore',
+  '      path.pop(); used[i] = false;        // unchoose',
+  '    } })([]); return out; }'],
+ build(inp){const a=[...new Set(parseNums(inp.arr,[1,2,3]))].slice(0,4);
+  const rec=btRecorder(),steps=[],results=[],used=Array(a.length).fill(false);
+  const aux=path=>arrHtml(a,{done:new Set(a.map((_,i)=>i).filter(i=>used[i])),
+    cur:path.length?a.indexOf(path[path.length-1]):null})+pathAux(path,'path so far');
+  const snap=(path,explain,line)=>steps.push({view:rec.view(),aux:aux(path),
+    out:results.map(fmtPath),explain,line});
+  const root=rec.mk('[]','',null);
+  (function dfs(path,node,how){
+    rec.enter(node);
+    if(path.length===a.length){results.push([...path]);
+      snap(path,how+` Path is full length ${a.length} — record permutation ${fmtPath(path)}.`,2);
+      rec.leave(node,'result');return;}
+    const free=a.filter((_,i)=>!used[i]);
+    snap(path,how+` Unused candidates: ${free.join(', ')}. Try each in turn.`,3);
+    for(let i=0;i<a.length;i++){if(used[i])continue;
+      const child=rec.mk(fmtPath([...path,a[i]]),'+'+a[i],node);
+      used[i]=true;path.push(a[i]);
+      dfs(path,child,`Choose ${a[i]} — mark used[${i}] so it can't repeat in this branch.`);
+      path.pop();used[i]=false;
+      snap(path,`Unchoose ${a[i]} — unmark used[${i}], path back to ${fmtPath(path)}. The next sibling branch gets a clean slate.`,7);}
+    rec.leave(node,'done');
+  })([],root,'Empty path, nothing used.');
+  steps.push({view:rec.view(),aux:aux([]),out:results.map(fmtPath),
+    explain:`Done: ${results.length} permutations = ${a.length}! — ${a.length} choices, then ${a.length-1}, then ${a.length-2}… the tree's leaf count.`,line:8});
+  return steps;}};}
+
+function combSumModule(){return{inputs:()=>[
+  {id:'arr',label:'Candidates',val:'2,3,6,7'},
+  {id:'target',label:'Target',val:'7'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Path + remaining',
+ randomize(){const presets=[['2,3,6,7','7'],['2,3,5','8'],['3,4,5','9'],['2,4,6','10'],['3,5,7','12']];
+   const p=presets[rnd(0,presets.length-1)];
+   const e1=$('#in-arr'),e2=$('#in-target');if(e1)e1.value=p[0];if(e2)e2.value=p[1];rebuild();},
+ code:['function combinationSum(cand, target) {',
+  '  cand.sort((a,b) => a-b); const out = [];',
+  '  (function dfs(start, path, sum) {',
+  '    if (sum === target) { out.push([...path]); return; }',
+  '    for (let i = start; i < cand.length; i++) {',
+  '      if (sum + cand[i] > target) break;   // prune',
+  '      path.push(cand[i]);',
+  '      dfs(i, path, sum + cand[i]);  // same i: reuse allowed',
+  '      path.pop();',
+  '    } })(0, [], 0); return out; }'],
+ build(inp){let cand=[...new Set(parseNums(inp.arr,[2,3,6,7]).filter(x=>x>0))].sort((x,y)=>x-y).slice(0,5);
+  if(!cand.length)cand=[2,3,6,7];
+  let target=Math.min(Math.max(+inp.target||7,1),cand[0]===1?8:12);
+  const rec=btRecorder(),steps=[],results=[];
+  const aux=(path,sum)=>pathAux(path,'path')+
+    tableHtml(['sum','target','remaining'],[[{v:sum},{v:target},{v:target-sum,cls:sum===target?'done':'cur'}]]);
+  const snap=(path,sum,explain,line)=>steps.push({view:rec.view(),aux:aux(path,sum),
+    out:results.map(fmtPath),explain,line});
+  const root=rec.mk('[] = 0','',null);
+  (function dfs(start,path,sum,node,how){
+    rec.enter(node);
+    if(sum===target){results.push([...path]);
+      snap(path,sum,how+` Sum hits ${target} exactly — record ${fmtPath(path)} and backtrack; adding anything more would overshoot.`,3);
+      rec.leave(node,'result');return;}
+    snap(path,sum,how+` Sum ${sum}, need ${target-sum} more. Try candidates from index ${start} (${cand.slice(start).join(', ')}).`,4);
+    for(let i=start;i<cand.length;i++){
+      if(sum+cand[i]>target){
+        const dead=rec.mk(fmtPath([...path,cand[i]])+' ✗','+'+cand[i],node);
+        rec.mark(dead,'pruned');
+        snap(path,sum,`Prune: ${sum} + ${cand[i]} = ${sum+cand[i]} > ${target}. Candidates are sorted, so every later one overshoots too — break, don't just skip.`,5);
+        break;}
+      const child=rec.mk(`${fmtPath([...path,cand[i]])} = ${sum+cand[i]}`,'+'+cand[i],node);
+      path.push(cand[i]);
+      dfs(i,path,sum+cand[i],child,`Choose ${cand[i]}. Recurse with the SAME index ${i} — reuse is allowed, so ${cand[i]} can be picked again.`);
+      path.pop();
+      snap(path,sum,`Unchoose ${cand[i]} — back to ${fmtPath(path)} (sum ${sum}).${i+1<cand.length?` Next candidate: ${cand[i+1]}.`:' Candidates exhausted here; return.'}`,8);}
+    rec.leave(node,'done');
+  })(0,[],0,root,`Candidates sorted: [${cand.join(', ')}], target ${target}.`);
+  steps.push({view:rec.view(),aux:aux([],0),out:results.map(fmtPath),
+    explain:results.length?`Done: ${results.length} combination(s) — ${results.map(fmtPath).join(' and ')}. Pruned branches (✗) are where sorting saved us from exploring dead ends.`
+      :`Done: no combination of [${cand.join(', ')}] sums to ${target}. Every branch either overshot or ran out of candidates.`,line:9});
+  return steps;}};}
+
+function boardHtml(n,queens,st={}){
+  const attacked=new Set();
+  queens.forEach((c,r)=>{if(c==null)return;
+    for(let rr=0;rr<n;rr++)for(let cc=0;cc<n;cc++)
+      if(rr===r||cc===c||Math.abs(rr-r)===Math.abs(cc-c))attacked.add(rr+','+cc);});
+  let s=`<div class="board" style="grid-template-columns:repeat(${n},auto)">`;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const isQ=queens[r]===c,isTry=st.try&&st.try[0]===r&&st.try[1]===c;
+    const cls=['bcell',(r+c)%2?'alt':'',
+      isQ?(st.solution?'sol':'queen'):'',
+      isTry?(st.conflict?'bad':'cur'):'',
+      !isQ&&!isTry&&attacked.has(r+','+c)?'attacked':''].join(' ');
+    s+=`<div class="${cls}">${isQ?'♛':isTry&&st.conflict?'✗':''}</div>`;}
+  return s+'</div>';}
+function nQueensModule(){return{inputs:()=>[
+  {id:'n',label:'Board size n (4–6)',val:'4'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random n'}],
+ auxTitle:'Queens placed',
+ randomize(){const el=$('#in-n');if(el)el.value=rnd(4,6);rebuild();},
+ code:['function solveNQueens(n) { const cols = [], out = [];',
+  '  const safe = (r, c) => cols.every((qc, qr) =>',
+  '    qc !== c && Math.abs(qc - c) !== r - qr);',
+  '  (function dfs(r) {',
+  '    if (r === n) { out.push([...cols]); return; }',
+  '    for (let c = 0; c < n; c++)',
+  '      if (safe(r, c)) { cols.push(c); dfs(r + 1); cols.pop(); }',
+  '  })(0); return out; }'],
+ build(inp){const n=Math.min(6,Math.max(4,+inp.n||4));
+  const steps=[],sols=[],cols=Array(n).fill(null);
+  const aux=()=>tableHtml(['row','queen col'],cols.map((c,r)=>[{v:r},{v:c==null?'—':c,cls:c==null?'':'done'}]))+
+    `<p class="aux-empty">Solutions so far: ${sols.length}</p>`;
+  const snap=(explain,line,st)=>steps.push({view:boardHtml(n,[...cols],st||{}),
+    aux:aux(),out:sols.map((s,i)=>`S${i+1}: cols ${s.join(',')}`),explain,line});
+  snap(`Place one queen per row, top to bottom. Shaded squares are under attack. A row with no safe square means an earlier choice was wrong — backtrack.`,0);
+  (function dfs(r){
+    if(r===n){sols.push(cols.map(c=>c));
+      snap(`All ${n} queens placed, none attacking — solution ${sols.length}: columns [${cols.join(', ')}]. Record it, then keep searching for more.`,4,{solution:true});
+      return;}
+    const conflicts=[];
+    for(let c=0;c<n;c++){
+      const attacker=cols.findIndex((qc,qr)=>qc!=null&&(qc===c||Math.abs(qc-c)===r-qr));
+      if(attacker>=0){conflicts.push([c,attacker]);continue;}
+      if(conflicts.length){
+        snap(`Row ${r}: column(s) ${conflicts.map(([cc])=>cc).join(', ')} under attack (${conflicts.map(([cc,aa])=>`col ${cc} by queen at (${aa}, ${cols[aa]})${cols[aa]===cc?' same column':' diagonal'}`).join('; ')}). Skip them.`,2,{try:[r,conflicts[conflicts.length-1][0]],conflict:true});
+        conflicts.length=0;}
+      cols[r]=c;
+      snap(`Row ${r}, column ${c} is safe — place the queen ♛ and move to row ${r+1}.`,6,{try:[r,c]});
+      dfs(r+1);
+      cols[r]=null;
+      snap(`Backtrack: lift the queen from row ${r} (was column ${c}) and try the next column. Everything below row ${r} has been fully explored with her there.`,6);}
+    if(conflicts.length)
+      snap(`Row ${r}: remaining column(s) ${conflicts.map(([cc])=>cc).join(', ')} all under attack (${conflicts.map(([cc,aa])=>`col ${cc} by queen at (${aa}, ${cols[aa]})`).join('; ')}).`,2,{try:[r,conflicts[conflicts.length-1][0]],conflict:true});
+    snap(`Row ${r} exhausted — no column works with the queens above. Return to row ${r-1} and move that queen.`,5);
+  })(0);
+  steps.push({view:boardHtml(n,Array(n).fill(null),{}),aux:aux(),
+    out:sols.map((s,i)=>`S${i+1}: cols ${s.join(',')}`),
+    explain:`Done: ${sols.length} solution(s) for n=${n}${n===4?' — the classic pair of mirror images':n===5?'':''}. Pruning by attack checks is what makes this feasible; blind placement would try ${n}ⁿ boards.`,line:7});
+  return steps;}};}
+
+function wordBoardHtml(grid,path,st={}){
+  const pos=new Map(path.map((p,i)=>[p[0]+','+p[1],i]));
+  let s=`<div class="board" style="grid-template-columns:repeat(${grid[0].length},auto)">`;
+  grid.forEach((row,r)=>row.forEach((ch,c)=>{
+    const k=r+','+c,inPath=pos.has(k);
+    const isCur=st.cur&&st.cur[0]===r&&st.cur[1]===c;
+    const cls=['bcell','letter',(r+c)%2?'alt':'',
+      inPath?(isCur?'cur':'pathcell'):'',
+      st.bad&&st.bad[0]===r&&st.bad[1]===c?'bad':''].join(' ');
+    s+=`<div class="${cls}">${esc(ch)}${inPath?`<small>${pos.get(k)+1}</small>`:''}</div>`;}));
+  return s+'</div>';}
+function wordSearchModule(){return{inputs:()=>[
+  {id:'grid',label:'Grid (rows split by /)',val:'ABCE/SFCS/ADEE'},
+  {id:'word',label:'Word',val:'ABCCED'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random'}],
+ auxTitle:'Word progress',
+ randomize(){const presets=[['ABCE/SFCS/ADEE','ABCCED'],['ABCE/SFCS/ADEE','SEE'],
+    ['ABCE/SFCS/ADEE','ABCB'],['CODE/GRID/TREE','CODE'],['CATS/DOGS/BIRD','DOG']];
+   const p=presets[rnd(0,presets.length-1)];
+   const e1=$('#in-grid'),e2=$('#in-word');if(e1)e1.value=p[0];if(e2)e2.value=p[1];rebuild();},
+ code:['function exist(board, word) {',
+  '  const dfs = (r, c, i) => {',
+  '    if (i === word.length) return true;',
+  '    if (out of bounds || visited || board[r][c] !== word[i]) return false;',
+  '    visited.add(r,c);                       // mark',
+  '    const ok = dfs(r+1,c,i+1) || dfs(r-1,c,i+1)',
+  '            || dfs(r,c+1,i+1) || dfs(r,c-1,i+1);',
+  '    visited.delete(r,c);                    // unmark!',
+  '    return ok; };',
+  '  for each cell: if (dfs(r,c,0)) return true;',
+  '  return false; }'],
+ build(inp){let grid=String(inp.grid||'ABCE/SFCS/ADEE').toUpperCase().split('/')
+    .map(r=>r.replace(/[^A-Z]/g,'').split('')).filter(r=>r.length).slice(0,5);
+  if(!grid.length)grid=[['A','B'],['C','D']];
+  const C=Math.min(5,Math.max(...grid.map(r=>r.length)));
+  grid=grid.map(r=>{while(r.length<C)r.push('·');return r.slice(0,C);});
+  const word=(String(inp.word||'ABCCED').toUpperCase().replace(/[^A-Z]/g,'')||'A').slice(0,8);
+  const R=grid.length,steps=[],path=[],seen=new Set();let found=false,foundPath=null;
+  const aux=()=>`<div class="qbox">${word.split('').map((ch,i)=>
+    `<div class="frame${i===path.length-1?' top':''}" style="${i<path.length?'':'opacity:.4'}">${ch}</div>`).join('')}</div>`+
+    pathAux(path.map(p=>`(${p[0]},${p[1]})`),'path cells (row, col)');
+  const snap=(explain,line,st)=>steps.push({view:wordBoardHtml(grid,path,st||{}),
+    aux:aux(),out:found?[`"${word}" found ✓`]:[],explain,line});
+  snap(`Find "${word}" as a path of adjacent cells (up/down/left/right), each cell used at most once. Numbers on cells will show the path order.`,0);
+  const dfs=(r,c,i)=>{
+    if(found)return true;
+    if(i===word.length){found=true;foundPath=[...path];
+      snap(`All ${word.length} letters matched — "${word}" traced through ${path.map(p=>`(${p[0]},${p[1]})`).join(' → ')}.`,2,{cur:path[path.length-1]});
+      return true;}
+    if(r<0||c<0||r>=R||c>=C||seen.has(r+','+c)||grid[r][c]!==word[i])return false;
+    seen.add(r+','+c);path.push([r,c]);
+    snap(`Match '${word[i]}' at (${r},${c}) — mark visited, path is now "${word.slice(0,i+1)}". ${i+1<word.length?`Look for '${word[i+1]}' in the 4 neighbors.`:'That was the last letter.'}`,4,{cur:[r,c]});
+    const dirs=[[1,0,'down'],[-1,0,'up'],[0,1,'right'],[0,-1,'left']];
+    for(const[dr,dc,name]of dirs){
+      const nr=r+dr,nc=c+dc;
+      if(nr<0||nc<0||nr>=R||nc>=C)continue;
+      if(seen.has(nr+','+nc)){
+        snap(`Neighbor ${name} (${nr},${nc}) is already in the path — a cell can't be reused. Skip.`,3,{cur:[r,c],bad:[nr,nc]});continue;}
+      if(grid[nr][nc]!==word[i+1]){
+        snap(`Neighbor ${name} is '${grid[nr][nc]}', need '${word[i+1]}'. Skip.`,3,{cur:[r,c],bad:[nr,nc]});continue;}
+      if(dfs(nr,nc,i+1))return true;}
+    path.pop();seen.delete(r+','+c);
+    if(!found)snap(`Dead end at (${r},${c}) — no neighbor continues "${word.slice(0,i+1)}…". Backtrack: unmark (${r},${c}) so other paths may use it. Forgetting this unmark is the classic bug.`,7,
+      {cur:path.length?path[path.length-1]:null,bad:[r,c]});
+    return false;};
+  outer:
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(grid[r][c]!==word[0])continue;
+    snap(`Start candidate: '${word[0]}' at (${r},${c}). Try to trace the whole word from here.`,9,{bad:[r,c]});
+    if(dfs(r,c,0))break outer;
+    if(!found)snap(`Starting at (${r},${c}) failed. Every cell is unmarked again — try the next '${word[0]}'.`,9);}
+  if(!found)steps.push({view:wordBoardHtml(grid,[],{}),aux:aux(),out:[`"${word}" not found ✗`],
+    explain:`Exhausted every start cell and every path — "${word}" cannot be traced on this board. Backtracking proved a negative by exploring the whole search tree.`,line:10});
+  return steps;}};}
+
+function genParensModule(){return{inputs:()=>[
+  {id:'n',label:'Pairs n (1–4)',val:'3'},
+  {id:'rand',label:'',type:'button',val:'🎲 Random n'}],
+ auxTitle:'Open / close counts',
+ randomize(){const el=$('#in-n');if(el)el.value=rnd(2,4);rebuild();},
+ code:['function generateParenthesis(n) { const out = [];',
+  '  (function dfs(s, open, close) {',
+  '    if (s.length === 2 * n) { out.push(s); return; }',
+  '    if (open < n)  dfs(s + "(", open + 1, close);',
+  '    if (close < open) dfs(s + ")", open, close + 1);',
+  '    // close === open: ")" would be invalid — pruned',
+  '  })("", 0, 0); return out; }'],
+ build(inp){const n=Math.min(4,Math.max(1,+inp.n||3));
+  const rec=btRecorder(),steps=[],results=[];
+  const aux=(o,c)=>tableHtml(['open','close','balance'],[[{v:o},{v:c},
+    {v:o-c,cls:o-c===0?'done':'cur'}]])+
+    `<p class="aux-empty">Rule: ")" allowed only when close &lt; open</p>`;
+  const snap=(o,c,explain,line)=>steps.push({view:rec.view(),aux:aux(o,c),
+    out:results.map(s=>s),explain,line});
+  const root=rec.mk('""','',null);
+  (function dfs(s,o,c,node,how){
+    rec.enter(node);
+    if(s.length===2*n){results.push(s);
+      snap(o,c,how+` Length ${2*n} and balanced — record "${s}".`,2);
+      rec.leave(node,'result');return;}
+    snap(o,c,how+` open=${o}, close=${c}, balance=${o-c}. ${o<n?`Can add "(" (${n-o} left).`:'No "(" left.'} ${c<o?'Can add ")" — balance is positive.':'Cannot add ")" — balance is 0, it would close nothing.'}`,1);
+    const openChild=o<n?rec.mk(s+'(','(',node):null;
+    const closeChild=c<o?rec.mk(s+')',')',node):null;
+    const prunedChild=c>=o?rec.mk(s+') ✗',')',node):null;
+    if(prunedChild){rec.mark(prunedChild,'pruned');
+      snap(o,c,`Prune "${s})": close (${c}) is not < open (${o}), so this prefix can never become valid. Cutting it here saves exploring a whole invalid subtree.`,5);}
+    if(openChild)dfs(s+'(',o+1,c,openChild,`Choose "(" → "${s+'('}".`);
+    if(closeChild)dfs(s+')',o,c+1,closeChild,`Choose ")" → "${s+')'}" — legal because close (${c}) < open (${o}).`);
+    if(openChild||closeChild)snap(o,c,`Back at "${s||'""'}" (open=${o}, close=${c}) — both choices explored, return to caller.`,1);
+    rec.leave(node,'done');
+  })('',0,0,root,`Generate all well-formed strings of ${n} pair(s).`);
+  steps.push({view:rec.view(),aux:aux(0,0),out:results.map(s=>s),
+    explain:`Done: ${results.length} valid string(s) for n=${n} — the Catalan number. Every ✗ branch was an invalid prefix pruned before it could grow.`,line:6});
+  return steps;}};}
+
 /* ---------- registry & engine ---------- */
 const MODULES=[
  {id:'pre',group:'Trees',label:'Pre-order',make:()=>dfsModule('pre')},
@@ -490,11 +866,17 @@ const MODULES=[
  {id:'monotonic',group:'Stack & Queue',label:'Monotonic stack',make:monotonicModule},
  {id:'qstacks',group:'Stack & Queue',label:'Queue from stacks',make:qstacksModule},
  {id:'heap',group:'Heap',label:'Insert & extract',make:heapModule},
- {id:'heapify',group:'Heap',label:'Heapify',make:heapifyModule}];
+ {id:'heapify',group:'Heap',label:'Heapify',make:heapifyModule},
+ {id:'subsets',group:'Backtracking',label:'Subsets',make:subsetsModule},
+ {id:'permutations',group:'Backtracking',label:'Permutations',make:permutationsModule},
+ {id:'combsum',group:'Backtracking',label:'Combination sum',make:combSumModule},
+ {id:'nqueens',group:'Backtracking',label:'N-Queens',make:nQueensModule},
+ {id:'wordsearch',group:'Backtracking',label:'Word search',make:wordSearchModule},
+ {id:'genparens',group:'Backtracking',label:'Generate parentheses',make:genParensModule}];
 let cur=null,mod=null,steps=[],idx=0,timer=null,curGroup='Trees';
 function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#btn-play').textContent='▶ Play';}}
 function render(){const s=steps[idx];if(!s)return;
-  $('#stage').innerHTML=s.view;$('#aux').innerHTML=s.aux;
+  $('#stage').innerHTML=typeof s.view==='function'?s.view():s.view;$('#aux').innerHTML=s.aux;
   $('#aux-title').textContent=mod.auxTitle||'Bookkeeping';
   $('#output').innerHTML=s.out&&s.out.length?chips(s.out):'<span class="aux-empty">—</span>';
   $('#explain').textContent=s.explain;
@@ -515,7 +897,7 @@ function selectModule(m){cur=m;mod=m.make();stopPlay();
     :`<label>${esc(f.label)}<input id="in-${f.id}" value="${esc(f.val)}"></label>`).join('')+
     '<button class="btn" id="btn-apply">Apply</button>';
   mod.inputs().forEach(f=>{const el=$('#in-'+f.id);if(!el)return;
-    if(f.type==='button')el.addEventListener('click',()=>randomizeTree());
+    if(f.type==='button')el.addEventListener('click',()=>mod.randomize?mod.randomize():randomizeTree());
     else el.addEventListener('change',rebuild);});
   $('#btn-apply').addEventListener('click',rebuild);
   document.querySelectorAll('#tabs .chip').forEach(c=>c.classList.toggle('active',c.dataset.id===m.id));
@@ -552,3 +934,5 @@ typeof document!=='undefined'&&addEventListener('keydown',e=>{if(/INPUT|TEXTAREA
   if(e.key==='ArrowLeft')$('#btn-back').click();});
 typeof document!=='undefined'&&addEventListener('resize',()=>{$('#statement').open=innerWidth>=700;});
 if(typeof document!=='undefined'){renderNav();selectModule(MODULES[0]);}
+
+if(typeof module!=='undefined'){module.exports.MODULES=MODULES;module.exports.ST=ST;}
