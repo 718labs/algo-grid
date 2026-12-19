@@ -4,10 +4,11 @@
 const assert = require('assert');
 const { MODULES, ST } = require('./app.js');
 
-assert.strictEqual(MODULES.length, 47, '45 existing + 2 pilot modules');
+assert.strictEqual(MODULES.length, 55, '45 existing + 10 learn modules');
 for (const m of MODULES) assert.ok(ST[m.id], `statement exists for ${m.id}`);
 
-for (const id of ['heaplearn', 'listlearn']) {
+const LEARN=['treeslearn','graphslearn','arrayslearn','listlearn','stacklearn','heaplearn','backtracklearn','hashlearn','stringslearn','sortlearn'];
+for (const id of LEARN) {
   const m = MODULES.find(x => x.id === id);
   assert.ok(m, `${id} registered`);
   const mod = m.make();
@@ -15,11 +16,20 @@ for (const id of ['heaplearn', 'listlearn']) {
   assert.ok(mod.teach && mod.teach.concept.length > 500, `${id} concept present`);
   assert.ok(/Python/.test(mod.teach.langNote) && /JavaScript/.test(mod.teach.langNote),
     `${id} language note covers Python + JS`);
-  assert.strictEqual(mod.teach.problems.length, 3, `${id} has 3 problems`);
+  assert.ok(mod.teach.problems.length >= 3, `${id} has >=3 problems`);
+  const rank=d=>d.startsWith('Easy')?0:d.startsWith('Medium')?1:2;
+  const ranks=mod.teach.problems.map(p=>rank(p.diff));
+  assert.deepStrictEqual(ranks,[...ranks].sort((a,b)=>a-b),`${id} problems easy->hard`);
+  assert.strictEqual(mod.teach.problems.filter(p=>/stepped below/.test(p.diff)).length,1,`${id} one stepped problem`);
   for (const p of mod.teach.problems) {
     for (const f of ['title','diff','statement','constraints','brute','optimized','complexity'])
       assert.ok(p[f] && p[f].length > 3, `${id}/${p.title} has ${f}`);
     assert.ok(p.examples.length >= 2, `${id}/${p.title} examples`);
+    for (const cf of ['bruteCode','optCode']) {
+      assert.ok(p[cf] && p[cf].js.length && p[cf].py.length, `${id}/${p.title} ${cf} js+py`);
+      for (const l of ['js','py']) for (const ln of p[cf][l])
+        assert.ok(ln.length <= 41, `${id}/${p.title} ${cf}.${l} line ${ln.length} chars: ${ln}`);
+    }
   }
   assert.ok(mod.code.length > 5 && mod.codePy.length > 5, `${id} both code tabs`);
   assert.deepStrictEqual(mod.langs, ['js','py'], `${id} Python+JS only (no Java yet)`);
@@ -29,7 +39,8 @@ for (const id of ['heaplearn', 'listlearn']) {
   assert.ok(steps.length >= 10, `${id} has a real step sequence (${steps.length})`);
   steps.forEach((s, i) => {
     assert.ok(s.explain && s.explain.length > 10, `${id} step ${i} narration`);
-    assert.ok(s.view && s.view.length > 20, `${id} step ${i} visual`);
+    const viewHtml=typeof s.view==='function'?s.view():s.view;
+    assert.ok(viewHtml && viewHtml.length > 20, `${id} step ${i} visual`);
     assert.ok(Number.isInteger(s.line) && s.line >= 0 && s.line < mod.code.length,
       `${id} step ${i} JS line ${s.line} in range`);
     assert.ok(Number.isInteger(s.linePy) && s.linePy >= 0 && s.linePy < mod.codePy.length,
@@ -103,8 +114,8 @@ assert.ok(appJs.includes('scrollHotLine'), 'executing line auto-scrolls into vie
 assert.ok(appJs.includes("querySelector('.ln.hot')"), 'auto-scroll targets highlighted line');
 assert.ok(/#code\{[^}]*overflow-x:hidden/.test(css), 'code panel never scrolls horizontally');
 assert.ok(/#code \.ln\{[^}]*white-space:pre-wrap/.test(css), 'soft-wrap fallback, nothing clipped');
-assert.ok(html.includes('style.css?v=8') && html.includes('app.js?v=8'), 'assets cache-busted to v8');
-for (const id of ['heaplearn', 'listlearn']) {
+assert.ok(html.includes('style.css?v=9') && html.includes('app.js?v=9'), 'assets cache-busted to v9');
+for (const id of LEARN) {
   const mod = MODULES.find(m => m.id === id).make();
   for (const [lang, code] of [['js', mod.code], ['py', mod.codePy]]) {
     const max = Math.max(...code.map(l => l.length));
@@ -115,3 +126,8 @@ for (const id of ['heaplearn', 'listlearn']) {
   }
 }
 console.log('code panel layout checks OK');
+
+// every group has a Learn module
+for (const g of [...new Set(MODULES.map(m=>m.group))])
+  assert.ok(MODULES.some(m=>m.group===g && /learn$/.test(m.id)), `${g} has Learn module`);
+console.log('all groups covered by Learn modules');

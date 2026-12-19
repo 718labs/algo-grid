@@ -41,3 +41,13 @@ has heapify-is-O(n) (geometric series); Linked List has none, deliberately.
 Languages: pilot is Python + JavaScript only. Template is language-extensible
 (mod.langs list drives generated toggle buttons; codeLangs{lang:[...]} and
 step lines{lang:i} maps) so a third language can slot in without redesign.
+
+Full rollout (Dec 19, 2026): every group now has a ★ Learn module —
+Trees, Graphs, Arrays, Lists, Stack & Queue, Heap, Backtracking,
+Hashing & Tries, Strings, Sorting (55 modules total). Each: concept +
+diagram + costs, recognition patterns with concrete problem wording,
+"In your language" Python-vs-JS note, accordion problems ordered
+easy→hard with brute-force AND optimized solution code in JS and
+Python (language toggle), debugger stepping with variables panel.
+Debugger layout: desktop sticky code panel beside stage; mobile fixed
+step toolbar + bounded auto-centering code panel. Assets v9.

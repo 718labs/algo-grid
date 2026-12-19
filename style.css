@@ -219,3 +219,15 @@ border-radius:8px;padding:8px 12px;min-height:40px;font-weight:700;cursor:pointe
 .trick{background:rgba(240,180,41,.08);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:14px 0}
 .trick b{color:var(--accent)}
 .prob .trick{margin:10px 0 4px}
+
+/* problem accordion solution code */
+.prob-code-wrap{margin:8px 0 14px}
+.prob-code-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.prob-code-head b{color:var(--text)}
+.prob-toggle{margin-left:auto}
+.prob-code{background:#0a0e14;border:1px solid var(--border);border-radius:10px;
+padding:12px 10px;overflow-x:hidden;max-width:100%;margin:0;
+font-family:ui-monospace,Menlo,Consolas,monospace;
+font-size:clamp(11px,3.2vw,14px);line-height:1.6}
+.prob-code .ln{display:block;padding:0 4px 0 calc(4px + 2ch);text-indent:-2ch;
+border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
