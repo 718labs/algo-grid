@@ -35,3 +35,9 @@ step fwd/back. Template: module provides teach{concept,langNote,problems},
 code + codePy, and steps carrying line, linePy, vars[[name,value],...].
 Rollout to other modules = fill in that shape; engine plumbing is shared.
 Checks: node test-pilot.js
+Optional teach.trick / problem.trick: "✦ Neat trick" aside for a genuine
+mathematical shortcut (formula, why it works, complexity gain) — Heap pilot
+has heapify-is-O(n) (geometric series); Linked List has none, deliberately.
+Languages: pilot is Python + JavaScript only. Template is language-extensible
+(mod.langs list drives generated toggle buttons; codeLangs{lang:[...]} and
+step lines{lang:i} maps) so a third language can slot in without redesign.

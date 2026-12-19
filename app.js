@@ -1738,11 +1738,24 @@ function shellModule(){return{inputs:sortInputs('8,3,7,1,9,2,6,4'),
 /* ---------- teaching template (pilot: Heap + Linked List) ----------
    A module opts in by providing:
      teach: { concept: html, langNote: html,
+              trick: {title, body}            // OPTIONAL "neat trick" aside:
+                                              // a real math shortcut (formula,
+                                              // why it works, complexity gain).
+                                              // Omit when none genuinely applies.
               problems: [{title, diff, statement, examples, constraints,
-                          brute, optimized, complexity}] }
+                          brute, optimized, complexity,
+                          trick: {title, body} // optional, per problem
+                         }] }
+     langs:  ['js','py']  // languages offered; add e.g. 'java' later and
+                          // supply codeLangs.java + step lines.java — the
+                          // toggle buttons are generated from this list.
      code:   JavaScript lines   codePy: Python lines
+     codeLangs: {js:[...], py:[...]}  // preferred shape for new modules;
+                                      // engine falls back to code/codePy.
    and each step snapshot additionally carries:
-     linePy: index into codePy, vars: [[name, valueString], ...]
+     lines: {js: i, py: j, ...}  // executing line per language
+            (legacy line/linePy still accepted)
+     vars: [[name, valueString], ...]
    The engine renders concept + problems above the stage, a Python/JS
    toggle beside the code, and a debugger-style variables panel that
    highlights values changed since the previous step. */
@@ -1754,15 +1767,23 @@ function teachSection(t){
     <p><b>Constraints.</b> ${p.constraints}</p>
     <p><b>Brute force.</b> ${p.brute}</p>
     <p><b>Optimized.</b> ${p.optimized}</p>
-    <p><b>Complexity.</b> ${p.complexity}</p></details>`).join('');
+    <p><b>Complexity.</b> ${p.complexity}</p>${p.trick?trickAside(p.trick):''}</details>`).join('');
   return `<div class="teach"><h3>1 · Learn the concept</h3>${t.concept}
     <div class="lang-note"><b>In your language.</b> ${t.langNote}</div>
+    ${t.trick?trickAside(t.trick):''}
     <h3>2 · Problems that use it</h3>${probs}
     <h3>3 · Step through the solution like a debugger</h3>
     <p>Use <b>→</b> to step one line at a time (or ▶ Play). The highlighted line is executing;
     the <b>Variables</b> panel shows every variable's value at that moment, with changed
     values lit up. Toggle Python / JavaScript beside the code.</p></div>`;
 }
+function trickAside(trick){return `<aside class="trick"><b>✦ Neat trick — ${esc(trick.title)}.</b> ${trick.body}</aside>`;}
+const LANG_LABELS={js:'JavaScript',py:'Python',java:'Java',cpp:'C++',ts:'TypeScript',go:'Go',rust:'Rust'};
+function moduleLangs(mod){return mod.langs||(mod.codePy?['js','py']:['js']);}
+function moduleCode(mod,lang){if(mod.codeLangs&&mod.codeLangs[lang])return mod.codeLangs[lang];
+  return lang==='py'?mod.codePy:mod.code;}
+function stepLine(s,lang){if(s.lines&&s.lines[lang]!=null)return s.lines[lang];
+  return lang==='py'?s.linePy:s.line;}
 function varsHtml(vars,prevVars){
   if(!vars||!vars.length)return '<p class="aux-empty">—</p>';
   const prev={};(prevVars||[]).forEach(([n,v])=>prev[n]=v);
@@ -1775,6 +1796,7 @@ const fmtArr=a=>'['+a.join(', ')+']';
 ST.heaplearn={t:'Heap — Learn It, Then Solve With It',tag:'Heap · Teaching pilot',
  body:`<p>A heap answers one question over and over: <b>what's the smallest (or largest) thing right now?</b> — while items keep arriving and leaving. Learn the structure, recognize the patterns, then debug a real solution line by line below.</p>`};
 function heapLearnModule(){return{
+ langs:['js','py'],
  inputs:()=>[{id:'nums',label:'nums (Kth Largest demo)',val:'3,2,1,5,6,4'},
              {id:'k',label:'k',val:'2'}],
  auxTitle:'Top-k so far (largest first)',
@@ -1799,6 +1821,8 @@ function heapLearnModule(){return{
     <li><b>"Repeatedly take the smallest/largest, then add more"</b> — streaming data where sorting everything up front is impossible or wasteful.</li>
    </ul>
    <p><b>Heap vs sorting:</b> sorting is O(n log n) once and gives full order. A size-k heap is O(n log k) and O(k) space, works on a stream, and never holds more than k items. If k ≪ n, the heap wins; if you need everything ordered, sort.</p>`,
+  trick:{title:'building a heap is O(n), not O(n log n)',
+   body:`Inserting n items one at a time costs O(n log n), but <b>heapify</b> — bubble down from the last parent to the root — is only <b>O(n)</b>. Why: a node at height h can sink at most h levels, and most nodes sit near the leaves where h is tiny. Half the nodes are leaves (h=0, no work), a quarter have h=1, an eighth h=2… Total work ≈ n · (0/2 + 1/4 + 2/8 + 3/16 + …) = n · Σ h/2<sup>h+1</sup> = n · 1 = <b>O(n)</b>. The geometric series converges, so the expensive root-level sinks are too few to matter. Practical upshot: when you already have all the data, heapify it in linear time instead of pushing one by one. (The Heapify module in this group animates it.)`},
   langNote:`<b>Python has a heap built in</b> — the <code>heapq</code> module (<code>heappush</code>, <code>heappop</code>, <code>heapify</code>) works directly on a plain list, min-heap only (negate values for a max-heap). <b>JavaScript has no built-in heap or priority queue</b> — you write a small heap class yourself, as the JavaScript tab below shows in full. That's real interview friction: the same solution is ~6 lines in Python and ~25 in JS, so in a JS interview, budget time to write (and test) the heap class, or say up front "I'll implement a min-heap" so the interviewer knows where the minutes are going.`,
   problems:[
    {title:'Kth Largest Element in an Array',diff:'Medium · stepped below',
@@ -1870,7 +1894,7 @@ function heapLearnModule(){return{
     view:arrHtml(nums,{cur:curI,done:new Set(nums.map((_,j)=>j).filter(j=>j<curI))})
       +'<p class="sort-label">min-heap (top-'+k+' so far)</p>'+heapView(heap,{cur}),
     aux:heap.length?chips([...heap].sort((a,b)=>b-a)):'<p class="aux-empty">(empty)</p>',
-    out:[],explain,line,linePy,vars:vars(extra)});
+    out:[],explain,line,linePy,lines:{js:line,py:linePy},vars:vars(extra)});
   snap(`Goal: the ${k===1?'largest':k+'th largest'} of ${fmtArr(nums)}, without sorting everything. Keep a min-heap holding only the top ${k} seen so far — its root will be the answer.`,18,3,null);
   nums.forEach((n,i)=>{num=n;curI=i;
     snap(`num = ${n}. Push it into the heap.`,20,5,null);
@@ -1905,6 +1929,7 @@ function heapLearnModule(){return{
 ST.listlearn={t:'Linked List — Learn It, Then Solve With It',tag:'Linked List · Teaching pilot',
  body:`<p>A linked list trades random access for cheap surgery: no shifting, just rewiring pointers. Learn the structure, recognize the patterns, then debug pointer-by-pointer below.</p>`};
 function listLearnModule(){return{
+ langs:['js','py'],
  inputs:()=>[{id:'arr',label:'List values (Reverse demo)',val:'1,2,3,4,5'}],
  auxTitle:'The two chains',
  teach:{
@@ -1998,7 +2023,7 @@ function listLearnModule(){return{
     return s+'</div>';};
   const snap=(explain,line,linePy)=>steps.push({view:view(),
     aux:`<p class="aux-empty">reversed so far (from prev)</p><p>${esc(chain(prev))}</p><p class="aux-empty">still to do (from curr)</p><p>${esc(chain(curr))}</p>`,
-    out:[],explain,line,linePy,
+    out:[],explain,line,linePy,lines:{js:line,py:linePy},
     vars:[['head',name(a.length?0:-1)],['prev',name(prev)],['curr',name(curr)],['next',name(next)]]});
   snap(`Reverse ${a.join(' → ')} in place. prev starts null (the reversed part is empty), curr at the head. Watch the arrows between nodes flip one at a time.`,4,6);
   while(curr>=0){
@@ -2073,12 +2098,12 @@ function render(){const s=steps[idx];if(!s)return;
   $('#explain').textContent=s.explain;
   $('#counter').textContent=`Step ${idx+1} / ${steps.length}`;
   $('#progress-fill').style.width=(steps.length>1?idx/(steps.length-1)*100:100)+'%';
-  const codeLines=(lang==='py'&&mod.codePy)?mod.codePy:mod.code;
-  const hotLine=(lang==='py'&&mod.codePy)?s.linePy:s.line;
+  const codeLines=moduleCode(mod,lang)||mod.code;
+  const hotLine=stepLine(s,lang);
   $('#code').innerHTML=codeLines.map((ln,i)=>`<span class="ln${i===hotLine?' hot':''}">${esc(ln)||' '}</span>`).join('');
   const vw=$('#vars-wrap');if(vw){vw.hidden=!s.vars;
     if(s.vars)$('#vars').innerHTML=varsHtml(s.vars,idx>0?steps[idx-1].vars:null);}
-  const lt=$('#lang-toggle');if(lt)lt.hidden=!mod.codePy;}
+  const lt=$('#lang-toggle');if(lt)lt.hidden=moduleLangs(mod).length<2;}
 function rebuild(){stopPlay();const inp={};
   mod.inputs().forEach(f=>{if(f.type!=='button'){const el=$('#in-'+f.id);inp[f.id]=el?el.value:f.val;}});
   try{steps=mod.build(inp);}catch(e){steps=[{view:'',aux:'',out:[],explain:'Could not build with those inputs — check the format.',line:0}];}
@@ -2087,6 +2112,12 @@ function selectModule(m){cur=m;mod=m.make();stopPlay();
   const st=ST[m.id];$('#st-title').textContent=st.t;
   $('#st-tags').innerHTML=`<span class="tag-pill">${esc(st.tag)}</span>`;
   $('#st-body').innerHTML=st.body+(mod.teach?teachSection(mod.teach):'');
+  if(!moduleLangs(mod).includes(lang))lang=moduleLangs(mod)[0];
+  const ltEl=$('#lang-toggle');
+  if(ltEl){ltEl.innerHTML=moduleLangs(mod).map(l=>
+    `<button type="button" data-lang="${l}" class="lang-btn${l===lang?' active':''}">${LANG_LABELS[l]||l}</button>`).join('');
+    ltEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;
+      ltEl.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();}));}
   $('#statement').open=innerWidth>=700;
   $('#inputs').innerHTML=mod.inputs().map(f=>f.type==='button'
     ?`<button class="btn" id="in-${f.id}">${esc(f.val)}</button>`
@@ -2129,10 +2160,6 @@ typeof document!=='undefined'&&addEventListener('keydown',e=>{if(/INPUT|TEXTAREA
   if(e.key==='ArrowRight')$('#btn-fwd').click();
   if(e.key==='ArrowLeft')$('#btn-back').click();});
 typeof document!=='undefined'&&addEventListener('resize',()=>{$('#statement').open=innerWidth>=700;});
-typeof document!=='undefined'&&document.querySelectorAll('#lang-toggle button').forEach(b=>
-  b.addEventListener('click',()=>{lang=b.dataset.lang;
-    document.querySelectorAll('#lang-toggle button').forEach(x=>x.classList.toggle('active',x===b));
-    render();}));
 if(typeof document!=='undefined'){renderNav();selectModule(MODULES[0]);}
 
 if(typeof module!=='undefined'){module.exports.MODULES=MODULES;module.exports.ST=ST;}

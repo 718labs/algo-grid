@@ -177,3 +177,7 @@ text-align:center;margin:10px 0 0}
 .lang-btn{background:var(--panel2);color:var(--muted);border:1px solid var(--border);
 border-radius:8px;padding:8px 12px;min-height:40px;font-weight:700;cursor:pointer;margin-left:6px}
 .lang-btn.active{background:var(--accent);border-color:var(--accent);color:#1a1405}
+
+.trick{background:rgba(240,180,41,.08);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:14px 0}
+.trick b{color:var(--accent)}
+.prob .trick{margin:10px 0 4px}

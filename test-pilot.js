@@ -22,6 +22,7 @@ for (const id of ['heaplearn', 'listlearn']) {
     assert.ok(p.examples.length >= 2, `${id}/${p.title} examples`);
   }
   assert.ok(mod.code.length > 5 && mod.codePy.length > 5, `${id} both code tabs`);
+  assert.deepStrictEqual(mod.langs, ['js','py'], `${id} Python+JS only (no Java yet)`);
   // debugger steps
   const inp = {}; mod.inputs().forEach(f => inp[f.id] = f.val);
   const steps = mod.build(inp);
@@ -33,6 +34,9 @@ for (const id of ['heaplearn', 'listlearn']) {
       `${id} step ${i} JS line ${s.line} in range`);
     assert.ok(Number.isInteger(s.linePy) && s.linePy >= 0 && s.linePy < mod.codePy.length,
       `${id} step ${i} Python line ${s.linePy} in range`);
+    assert.deepStrictEqual(Object.keys(s.lines).sort(), ['js','py'],
+      `${id} step ${i} lines map is language-extensible`);
+    assert.strictEqual(s.lines.js, s.line); assert.strictEqual(s.lines.py, s.linePy);
     assert.ok(Array.isArray(s.vars) && s.vars.length >= 4, `${id} step ${i} variables panel`);
     for (const [n, v] of s.vars) {
       assert.ok(typeof n === 'string' && n.length, `${id} step ${i} var name`);
@@ -74,3 +78,11 @@ for (const m of MODULES) {
     `${m.id} step ${i} line in range`));
 }
 console.log(`all ${MODULES.length} modules build; pilot checks passed`);
+
+// neat-trick callouts: genuine one on Heap, none forced on Linked List
+const heapMod = MODULES.find(m => m.id === 'heaplearn').make();
+assert.ok(heapMod.teach.trick && /O\(n\)/.test(heapMod.teach.trick.body),
+  'heap trick: heapify O(n) geometric series');
+const listMod = MODULES.find(m => m.id === 'listlearn').make();
+assert.ok(!listMod.teach.trick, 'no forced trick on linked list');
+console.log('trick callouts + language structure OK');
