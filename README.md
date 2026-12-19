@@ -3,7 +3,7 @@
 Data-structure & traversal visualizer — sibling to DP Grid.
 Live: https://718labs.github.io/algo-grid/
 
-45 modules: tree traversals (pre/in/post/level) with live call stack & queue,
+47 modules (45 visualizers + 2 teaching pilots): tree traversals (pre/in/post/level) with live call stack & queue,
 BST search/insert, graph BFS/DFS/Dijkstra/topological sort, two pointers,
 sliding window, binary search, linked-list reversal, fast & slow pointers,
 valid parentheses, monotonic stack, queue from two stacks, heap
@@ -22,3 +22,16 @@ steps (fwd/back), plain-language explanation per step, code line sync,
 auxiliary-structure panel, output chips. Vanilla JS, zero external requests.
 
 Deploy: GitHub Pages, branch main, root. Source in ~/workspace/algo-grid.
+
+Teaching-template pilot (Dec 19, 2026): "★ Learn: Heap" (Heap group) and
+"★ Learn: Linked List" (Lists group) add, per module: (1) concept first —
+what it is, diagram, operation costs, recognition patterns, and an
+"In your language" note (Python heapq vs hand-written JS heap class;
+deque is not an interview linked list); (2) three LeetCode-style problems
+with statement/examples/constraints/brute-vs-optimized/complexity;
+(3) a debugger-style stepped solution — Python/JavaScript code toggle with
+executing-line highlight, variables panel (changed values lit), play and
+step fwd/back. Template: module provides teach{concept,langNote,problems},
+code + codePy, and steps carrying line, linePy, vars[[name,value],...].
+Rollout to other modules = fill in that shape; engine plumbing is shared.
+Checks: node test-pilot.js

@@ -1734,6 +1734,287 @@ function shellModule(){return{inputs:sortInputs('8,3,7,1,9,2,6,4'),
   snap({done:idxRange(0,a.length-1)},`Sorted: [${a.join(', ')}] with ${cmp} comparisons and ${shifts} shifts. Compare plain insertion sort on the same input — the big gaps did the long-distance work cheaply.`,0,[...a]);
   return steps;}};}
 
+
+/* ---------- teaching template (pilot: Heap + Linked List) ----------
+   A module opts in by providing:
+     teach: { concept: html, langNote: html,
+              problems: [{title, diff, statement, examples, constraints,
+                          brute, optimized, complexity}] }
+     code:   JavaScript lines   codePy: Python lines
+   and each step snapshot additionally carries:
+     linePy: index into codePy, vars: [[name, valueString], ...]
+   The engine renders concept + problems above the stage, a Python/JS
+   toggle beside the code, and a debugger-style variables panel that
+   highlights values changed since the previous step. */
+function teachSection(t){
+  const probs=t.problems.map((p,i)=>`<details class="prob"${i===0?' open':''}>
+    <summary>${esc(p.title)} <span class="tag-pill">${esc(p.diff)}</span></summary>
+    <p><b>Problem.</b> ${p.statement}</p>
+    <p><b>Examples.</b></p><ul>${p.examples.map(e=>`<li><code>${esc(e)}</code></li>`).join('')}</ul>
+    <p><b>Constraints.</b> ${p.constraints}</p>
+    <p><b>Brute force.</b> ${p.brute}</p>
+    <p><b>Optimized.</b> ${p.optimized}</p>
+    <p><b>Complexity.</b> ${p.complexity}</p></details>`).join('');
+  return `<div class="teach"><h3>1 · Learn the concept</h3>${t.concept}
+    <div class="lang-note"><b>In your language.</b> ${t.langNote}</div>
+    <h3>2 · Problems that use it</h3>${probs}
+    <h3>3 · Step through the solution like a debugger</h3>
+    <p>Use <b>→</b> to step one line at a time (or ▶ Play). The highlighted line is executing;
+    the <b>Variables</b> panel shows every variable's value at that moment, with changed
+    values lit up. Toggle Python / JavaScript beside the code.</p></div>`;
+}
+function varsHtml(vars,prevVars){
+  if(!vars||!vars.length)return '<p class="aux-empty">—</p>';
+  const prev={};(prevVars||[]).forEach(([n,v])=>prev[n]=v);
+  return '<table class="aux-t vars-t">'+vars.map(([n,v])=>
+    `<tr><th>${esc(n)}</th><td class="${prev[n]!==undefined&&prev[n]!==v?'changed':''}">${esc(v)}</td></tr>`).join('')+'</table>';
+}
+const fmtArr=a=>'['+a.join(', ')+']';
+
+/* ---------- pilot: Heap ---------- */
+ST.heaplearn={t:'Heap — Learn It, Then Solve With It',tag:'Heap · Teaching pilot',
+ body:`<p>A heap answers one question over and over: <b>what's the smallest (or largest) thing right now?</b> — while items keep arriving and leaving. Learn the structure, recognize the patterns, then debug a real solution line by line below.</p>`};
+function heapLearnModule(){return{
+ inputs:()=>[{id:'nums',label:'nums (Kth Largest demo)',val:'3,2,1,5,6,4'},
+             {id:'k',label:'k',val:'2'}],
+ auxTitle:'Top-k so far (largest first)',
+ teach:{
+  concept:`
+   <p><b>What is a heap?</b> A <b>complete binary tree</b> (every level full except maybe the last, filled left to right) with one rule, the <b>heap property</b>: in a <b>min-heap</b> every parent is ≤ its children, so the minimum is always at the root. A max-heap flips it. That's all — a heap is <i>not</i> sorted; siblings have no order between them.</p>
+   ${heapView([2,5,3,9,7,4],{cur:0})}
+   <p><b>What it looks like:</b> the tree and the array above are the <i>same data</i>. Because the tree is complete, it packs into an array with no gaps and no pointers: children of index <code>i</code> live at <code>2i+1</code> and <code>2i+2</code>, parent at <code>(i−1)/2</code>. The root — the min — is <code>heap[0]</code>.</p>
+   <div class="teach-table-wrap"><table class="aux-t">
+    <tr><th>Operation</th><th>How</th><th>Cost</th></tr>
+    <tr><td>peek min</td><td>read heap[0]</td><td>O(1)</td></tr>
+    <tr><td>insert</td><td>append at end, bubble up</td><td>O(log n)</td></tr>
+    <tr><td>extract min</td><td>move last to root, bubble down</td><td>O(log n)</td></tr>
+    <tr><td>build from array</td><td>bubble down from last parent</td><td>O(n)</td></tr>
+    <tr><td>search arbitrary value</td><td>no shortcut — scan</td><td>O(n)</td></tr></table></div>
+   <p><b>Recognize it — phrases that should make you think "heap":</b></p>
+   <ul>
+    <li><b>"Top K" / "kth largest"</b> — keep a min-heap of size k; its root is the kth largest so far. (Kth <i>smallest</i> → max-heap of size k.)</li>
+    <li><b>"Merge K sorted lists/streams"</b> — heap holds each list's current head; pop the min, push its successor.</li>
+    <li><b>"Running median"</b> — two heaps back to back: max-heap for the low half, min-heap for the high half.</li>
+    <li><b>"Next event / earliest deadline / scheduling"</b> — a priority queue <i>is</i> a heap. Dijkstra's algorithm runs on one.</li>
+    <li><b>"Repeatedly take the smallest/largest, then add more"</b> — streaming data where sorting everything up front is impossible or wasteful.</li>
+   </ul>
+   <p><b>Heap vs sorting:</b> sorting is O(n log n) once and gives full order. A size-k heap is O(n log k) and O(k) space, works on a stream, and never holds more than k items. If k ≪ n, the heap wins; if you need everything ordered, sort.</p>`,
+  langNote:`<b>Python has a heap built in</b> — the <code>heapq</code> module (<code>heappush</code>, <code>heappop</code>, <code>heapify</code>) works directly on a plain list, min-heap only (negate values for a max-heap). <b>JavaScript has no built-in heap or priority queue</b> — you write a small heap class yourself, as the JavaScript tab below shows in full. That's real interview friction: the same solution is ~6 lines in Python and ~25 in JS, so in a JS interview, budget time to write (and test) the heap class, or say up front "I'll implement a min-heap" so the interviewer knows where the minutes are going.`,
+  problems:[
+   {title:'Kth Largest Element in an Array',diff:'Medium · stepped below',
+    statement:'Given an integer array <code>nums</code> and an integer <code>k</code>, return the kth largest element in sorted order (duplicates count individually — it is not the kth <i>distinct</i> value).',
+    examples:['nums = [3,2,1,5,6,4], k = 2 → 5','nums = [3,2,3,1,2,4,5,5,6], k = 4 → 4'],
+    constraints:'1 ≤ k ≤ nums.length ≤ 10⁵; values fit in a 32-bit int.',
+    brute:'Sort descending and take index k−1: O(n log n) time, O(n) or O(1) extra space depending on the sort. Simple, and fine when n is small or you need the full order anyway.',
+    optimized:'Keep a <b>min-heap of the k largest seen so far</b>. Push each number; whenever the heap exceeds k, pop the minimum — it can no longer be in the top k. At the end the root is the kth largest. This is the run stepped below.',
+    complexity:'O(n log k) time, O(k) space. Wins when k ≪ n or nums arrives as a stream. (Quickselect averages O(n) but is worst-case O(n²) and needs the whole array.)'},
+   {title:'Top K Frequent Elements',diff:'Medium',
+    statement:'Given an integer array and k, return the k values that appear most often, in any order. The answer is guaranteed unique.',
+    examples:['nums = [1,1,1,2,2,3], k = 2 → [1,2]','nums = [1], k = 1 → [1]'],
+    constraints:'1 ≤ k ≤ number of distinct values ≤ nums.length ≤ 10⁵.',
+    brute:'Count frequencies in a hash map, then sort the distinct values by count: O(n + m log m) for m distinct values.',
+    optimized:'Count with a hash map, then run a <b>size-k min-heap keyed by frequency</b> over the m distinct values — same top-k skeleton as above, just with (count, value) pairs.',
+    complexity:'O(n + m log k) time, O(n) space for the counts. Bucket sort by frequency reaches O(n) since counts are bounded by n — a good follow-up to mention.'},
+   {title:'Merge K Sorted Lists',diff:'Hard',
+    statement:'Given k linked lists, each sorted ascending, merge them into one sorted list.',
+    examples:['lists = [1→4→5, 1→3→4, 2→6] → 1→1→2→3→4→4→5→6','lists = [] → empty list'],
+    constraints:'k up to 10⁴ lists; total nodes up to 10⁴ in the classic version (treat N = total nodes).',
+    brute:'Collect every value into an array, sort, rebuild: O(N log N). Or merge lists pairwise one at a time: O(kN) worst case.',
+    optimized:'Push each list\'s head into a <b>min-heap</b> (value, list index). Pop the smallest node, append it to the answer, push its successor. The heap never holds more than k nodes — one candidate per list.',
+    complexity:'O(N log k) time, O(k) heap space. The pattern generalizes to merging k sorted streams/files where you cannot load everything into memory.'}]},
+ code:[
+  'class MinHeap {',
+  '  constructor() { this.h = []; }',
+  '  push(v) { this.h.push(v); this.#up(this.h.length - 1); }',
+  '  pop() { const top = this.h[0], last = this.h.pop();',
+  '    if (this.h.length) { this.h[0] = last; this.#down(0); }',
+  '    return top; }',
+  '  #up(i) { while (i > 0) { const p = (i - 1) >> 1;',
+  '      if (this.h[p] <= this.h[i]) break;',
+  '      [this.h[p], this.h[i]] = [this.h[i], this.h[p]]; i = p; } }',
+  '  #down(i) { for (;;) { let m = i; const l = 2*i+1, r = l+1;',
+  '      if (l < this.h.length && this.h[l] < this.h[m]) m = l;',
+  '      if (r < this.h.length && this.h[r] < this.h[m]) m = r;',
+  '      if (m === i) break;',
+  '      [this.h[i], this.h[m]] = [this.h[m], this.h[i]]; i = m; } }',
+  '  get size() { return this.h.length; }',
+  '  peek() { return this.h[0]; }',
+  '}',
+  'function kthLargest(nums, k) {',
+  '  const heap = new MinHeap();',
+  '  for (const num of nums) {',
+  '    heap.push(num);',
+  '    if (heap.size > k) heap.pop();',
+  '  }',
+  '  return heap.peek();',
+  '}'],
+ codePy:[
+  'import heapq',
+  '',
+  'def kth_largest(nums, k):',
+  '    heap = []          # min-heap, never bigger than k',
+  '    for num in nums:',
+  '        heapq.heappush(heap, num)',
+  '        if len(heap) > k:',
+  '            heapq.heappop(heap)',
+  '    return heap[0]     # smallest of the top k = kth largest'],
+ build(inp){
+  const nums=parseNums(inp.nums,[3,2,1,5,6,4]).slice(0,10);
+  const k=Math.max(1,Math.min(+inp.k||2,nums.length));
+  const heap=[],steps=[];let num=null,curI=-1;
+  const vars=extra=>[['nums',fmtArr(nums)],['k',String(k)],
+    ['num',num==null?'—':String(num)],['heap',fmtArr(heap)],
+    ['heap.size',String(heap.length)],
+    ['heap.peek()',heap.length?String(heap[0]):'—'],...(extra||[])];
+  const snap=(explain,line,linePy,cur,extra)=>steps.push({
+    view:arrHtml(nums,{cur:curI,done:new Set(nums.map((_,j)=>j).filter(j=>j<curI))})
+      +'<p class="sort-label">min-heap (top-'+k+' so far)</p>'+heapView(heap,{cur}),
+    aux:heap.length?chips([...heap].sort((a,b)=>b-a)):'<p class="aux-empty">(empty)</p>',
+    out:[],explain,line,linePy,vars:vars(extra)});
+  snap(`Goal: the ${k===1?'largest':k+'th largest'} of ${fmtArr(nums)}, without sorting everything. Keep a min-heap holding only the top ${k} seen so far — its root will be the answer.`,18,3,null);
+  nums.forEach((n,i)=>{num=n;curI=i;
+    snap(`num = ${n}. Push it into the heap.`,20,5,null);
+    heap.push(n);let j=heap.length-1;
+    snap(`Appended ${n} at index ${j} (the only spot keeping the tree complete). Now bubble up: compare with parent index ${(j-1)>>1}.`,2,5,j);
+    while(j>0){const p=(j-1)>>1;
+      if(heap[p]<=heap[j]){snap(`Parent ${heap[p]} ≤ ${heap[j]} — heap property holds. Push done.`,7,5,j);break;}
+      [heap[p],heap[j]]=[heap[j],heap[p]];
+      snap(`Parent was bigger — swap. ${n} rises to index ${p}.`,8,5,p,[['i (bubbling)',String(p)],['parent',String((p-1)>>1)]]);
+      j=p;
+      if(j===0)snap(`${n} reached the root — it is now the minimum of the heap.`,6,5,0);}
+    if(heap.length>k){
+      snap(`Heap size ${heap.length} > k=${k}: one element too many. Pop the minimum (${heap[0]}) — it just fell out of the top ${k}.`,21,7,0);
+      const top=heap[0],last=heap.pop();
+      if(heap.length){heap[0]=last;
+        snap(`Removed ${top}; last element ${last} moves to the root. Bubble down to restore order.`,4,7,0,[['popped',String(top)]]);
+        let d=0;for(;;){let m=d;const l=2*d+1,r=l+1;
+          if(l<heap.length&&heap[l]<heap[m])m=l;
+          if(r<heap.length&&heap[r]<heap[m])m=r;
+          if(m===d){snap(`${heap[d]} ≤ its children — heap property restored. Root ${heap[0]} is the current ${k}th largest.`,12,7,d);break;}
+          snap(`Smaller child is ${heap[m]} at index ${m} — swap ${heap[d]} down with it.`,13,7,d,[['i (bubbling)',String(d)],['smaller child',String(m)]]);
+          [heap[d],heap[m]]=[heap[m],heap[d]];d=m;}}
+    } else {
+      snap(`Heap size ${heap.length} ≤ k=${k} — keep everything so far. Root ${heap[0]} is the current ${k}th largest.`,21,6,0);
+    }});
+  num=null;curI=nums.length;
+  snap(`Done. The heap holds the top ${k}: ${fmtArr([...heap].sort((a,b)=>b-a))}. Its root, ${heap[0]}, is the ${k}th largest — answer ${heap[0]}. We never sorted ${fmtArr(nums)} and never held more than ${k+1} values.`,23,8,0,[['answer',String(heap[0])]]);
+  steps[steps.length-1].out=[heap[0]];
+  return steps;}};}
+
+/* ---------- pilot: Linked List ---------- */
+ST.listlearn={t:'Linked List — Learn It, Then Solve With It',tag:'Linked List · Teaching pilot',
+ body:`<p>A linked list trades random access for cheap surgery: no shifting, just rewiring pointers. Learn the structure, recognize the patterns, then debug pointer-by-pointer below.</p>`};
+function listLearnModule(){return{
+ inputs:()=>[{id:'arr',label:'List values (Reverse demo)',val:'1,2,3,4,5'}],
+ auxTitle:'The two chains',
+ teach:{
+  concept:`
+   <p><b>What is a linked list?</b> A chain of <b>nodes</b>, each holding a value and a <code>next</code> pointer to the following node; the last points at <code>null</code>. You only get a handle on the first node — the <b>head</b> — and reach everything else by walking.</p>
+   ${listHtml([1,2,3,4],{ptrs:{0:'head▼'}})}
+   <p><b>What it looks like vs an array:</b> array elements sit side by side in memory, so index i is one jump away — but inserting in the middle shifts everything after it. List nodes are scattered; each knows only its successor. Inserting or deleting <i>at a node you already hold</i> is just rewiring two pointers.</p>
+   <div class="teach-table-wrap"><table class="aux-t">
+    <tr><th>Operation</th><th>Array</th><th>Linked list</th></tr>
+    <tr><td>access by index</td><td>O(1)</td><td>O(n) walk</td></tr>
+    <tr><td>search by value</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>insert/delete at head</td><td>O(n) shift</td><td>O(1)</td></tr>
+    <tr><td>insert/delete at known node</td><td>O(n) shift</td><td>O(1) rewire</td></tr>
+    <tr><td>extra memory</td><td>none</td><td>a pointer per node</td></tr></table></div>
+   <p><b>Recognize it — patterns that signal linked-list technique:</b></p>
+   <ul>
+    <li><b>"Reverse the list"</b> (whole, in groups of k, between positions) — the prev/curr/next dance stepped below.</li>
+    <li><b>"Cycle / loop"</b> — fast &amp; slow pointers (Floyd): if fast laps slow, there's a cycle, O(1) space.</li>
+    <li><b>"Nth from the end"</b> — two pointers kept n apart; when the leader hits null, the follower is on target. One pass.</li>
+    <li><b>"Middle of the list"</b> — slow moves 1, fast moves 2; fast finishing means slow is centered.</li>
+    <li><b>"Merge two sorted lists"</b> — a dummy head node plus a tail pointer; always attach the smaller head.</li>
+    <li><b>"In place, O(1) extra space"</b> — the constraint that forbids copying values into an array and forces pointer work.</li>
+   </ul>
+   <p><b>The dummy-head trick:</b> when the head itself might change (deletions, merges), start with a throwaway node pointing at the real head. Every node then has a predecessor, the edge cases vanish, and you return <code>dummy.next</code>.</p>`,
+  langNote:`<b>Neither language gives you an interview linked list.</b> Python's <code>collections.deque</code> is a doubly-linked deque — great for queues, but it hides its nodes, so it cannot do pointer problems (reverse, cycle, merge). JavaScript arrays are the usual stand-in and likewise hide the pointers. In both languages you <b>define the node class yourself</b> (shown at the top of each code tab) — interviewers usually provide it or accept a one-line definition. The real difference is syntax, not support: Python <code>None</code> vs JS <code>null</code>, and Python lets you write <code>prev, curr = curr, nxt</code> in one line.`,
+  problems:[
+   {title:'Reverse Linked List',diff:'Easy · stepped below',
+    statement:'Given the head of a singly linked list, reverse the list in place and return the new head. Follow-up interviewers love: do it iteratively <i>and</i> recursively, and state the space cost of each.',
+    examples:['head = 1→2→3→4→5 → 5→4→3→2→1','head = 1→2 → 2→1','head = (empty) → (empty)'],
+    constraints:'0 ≤ number of nodes ≤ 5000; node values fit in a 32-bit int.',
+    brute:'Copy values into an array, then write them back in reverse (or build a new list): O(n) time but O(n) extra space — and it fails the "in place" spirit; with node identity checks it fails outright.',
+    optimized:'Three pointers — <b>prev, curr, next</b>. Save <code>next</code> before overwriting <code>curr.next</code>, flip the arrow to prev, advance both. That ordering is the whole trick, and it is the run stepped below.',
+    complexity:'O(n) time, O(1) extra space iterative. Recursive version is O(n) time but O(n) call-stack space — say so before they ask.'},
+   {title:'Linked List Cycle',diff:'Easy',
+    statement:'Given the head of a linked list, determine whether following <code>next</code> pointers ever loops back to a node already visited.',
+    examples:['3→2→0→-4, tail points back to node 2 → true','1→2, tail points back to node 1 → true','1 → null → false'],
+    constraints:'0 ≤ number of nodes ≤ 10⁴.',
+    brute:'Walk the list storing visited nodes in a hash set; a repeat means a cycle. O(n) time, O(n) space.',
+    optimized:'<b>Floyd\'s tortoise and hare:</b> slow advances 1 step, fast advances 2. No cycle → fast reaches null. Cycle → fast gains one step per round inside the loop and must collide with slow. (The Fast &amp; Slow module in this group animates it.)',
+    complexity:'O(n) time, O(1) space. Extension: reset one pointer to head and move both by 1 — they meet at the cycle entrance.'},
+   {title:'Merge Two Sorted Lists',diff:'Easy',
+    statement:'Given the heads of two sorted linked lists, splice them into one sorted list by reusing the existing nodes, and return its head.',
+    examples:['1→2→4 and 1→3→4 → 1→1→2→3→4→4','(empty) and 0 → 0'],
+    constraints:'0 ≤ nodes per list ≤ 50 in the classic version; values sorted ascending.',
+    brute:'Collect all values, sort, rebuild a fresh list: O((n+m) log(n+m)) and it ignores that both inputs were already sorted.',
+    optimized:'<b>Dummy head + tail pointer:</b> repeatedly attach whichever head is smaller, advance that list. When one list runs out, attach the rest of the other whole. Return <code>dummy.next</code>.',
+    complexity:'O(n+m) time, O(1) extra space. This merge step is also the engine inside Merge K Sorted Lists (Heap pilot) and mergesort on lists.'}]},
+ code:[
+  'class ListNode {',
+  '  constructor(val) { this.val = val; this.next = null; }',
+  '}',
+  'function reverseList(head) {',
+  '  let prev = null, curr = head;',
+  '  while (curr) {',
+  '    const next = curr.next;  // save before overwriting',
+  '    curr.next = prev;        // flip the arrow',
+  '    prev = curr;             // advance prev',
+  '    curr = next;             // advance curr',
+  '  }',
+  '  return prev;               // new head',
+  '}'],
+ codePy:[
+  'class ListNode:',
+  '    def __init__(self, val=0, next=None):',
+  '        self.val = val',
+  '        self.next = next',
+  '',
+  'def reverse_list(head):',
+  '    prev, curr = None, head',
+  '    while curr:',
+  '        nxt = curr.next   # save before overwriting',
+  '        curr.next = prev  # flip the arrow',
+  '        prev = curr       # advance prev',
+  '        curr = nxt        # advance curr',
+  '    return prev           # new head'],
+ build(inp){
+  const a=parseNums(inp.arr,[1,2,3,4,5]).slice(0,8);
+  const nxt=a.map((_,i)=>i+1<a.length?i+1:-1);
+  let prev=-1,curr=a.length?0:-1,next=-1;
+  const steps=[];
+  const name=i=>i<0?'null':`node(${a[i]})`;
+  const chain=start=>{const out=[];let i=start,g=0;
+    while(i>=0&&g++<20){out.push(a[i]);i=nxt[i];}return out.length?out.join(' → ')+' → null':'(empty)';};
+  const view=()=>{let s='<div class="listrow">';
+    a.forEach((v,i)=>{const labels=[];
+      if(i===prev)labels.push('prev');if(i===curr)labels.push('curr');if(i===next)labels.push('next');
+      const cls=i===curr?'cur':(prev>=0&&i<=prev?'done':'');
+      s+=`<div class="lnode ${cls}">${labels.length?`<span class="ptr">${labels.join('/') }▼</span>`:''}${v}</div>`;
+      if(i<a.length-1){const g=nxt[i]===i+1?'→':nxt[i+1]===i?'←':'·';
+        s+=`<span class="arrow${g==='←'?' hot':''}">${g}</span>`;}});
+    return s+'</div>';};
+  const snap=(explain,line,linePy)=>steps.push({view:view(),
+    aux:`<p class="aux-empty">reversed so far (from prev)</p><p>${esc(chain(prev))}</p><p class="aux-empty">still to do (from curr)</p><p>${esc(chain(curr))}</p>`,
+    out:[],explain,line,linePy,
+    vars:[['head',name(a.length?0:-1)],['prev',name(prev)],['curr',name(curr)],['next',name(next)]]});
+  snap(`Reverse ${a.join(' → ')} in place. prev starts null (the reversed part is empty), curr at the head. Watch the arrows between nodes flip one at a time.`,4,6);
+  while(curr>=0){
+    next=nxt[curr];
+    snap(`Save next = ${name(next)} BEFORE touching curr.next — overwrite it first and the rest of the list is unreachable forever.`,6,8);
+    nxt[curr]=prev;
+    snap(`Flip: node(${a[curr]}).next now points to ${name(prev)}. ${a[curr]} joins the reversed chain: ${chain(curr)}.`,7,9);
+    prev=curr;
+    snap(`Advance prev onto node(${a[prev]}). It is the head of the reversed part now.`,8,10);
+    curr=next;next=-1;
+    snap(curr>=0?`Advance curr to node(${a[curr]}). Loop: save, flip, advance.`:'Advance curr to null — nothing left to flip. The loop ends.',9,11);
+  }
+  snap(`curr is null; prev (${name(prev)}) is the new head. Reversed: ${chain(prev)}. O(n) time, O(1) extra space — no new nodes were created.`,11,12);
+  steps[steps.length-1].out=chain(prev).replace(' → null','').split(' → ').map(Number);
+  return steps;}};}
+
 /* ---------- registry & engine ---------- */
 const MODULES=[
  {id:'pre',group:'Trees',label:'Pre-order',make:()=>dfsModule('pre')},
@@ -1748,11 +2029,13 @@ const MODULES=[
  {id:'twopointer',group:'Arrays',label:'Two pointers',make:twoPointerModule},
  {id:'sliding',group:'Arrays',label:'Sliding window',make:slidingModule},
  {id:'binsearch',group:'Arrays',label:'Binary search',make:binSearchModule},
+ {id:'listlearn',group:'Lists',label:'★ Learn: Linked List',make:listLearnModule},
  {id:'reverse',group:'Lists',label:'Reverse list',make:reverseModule},
  {id:'fastslow',group:'Lists',label:'Fast & slow',make:fastSlowModule},
  {id:'parens',group:'Stack & Queue',label:'Valid parentheses',make:parensModule},
  {id:'monotonic',group:'Stack & Queue',label:'Monotonic stack',make:monotonicModule},
  {id:'qstacks',group:'Stack & Queue',label:'Queue from stacks',make:qstacksModule},
+ {id:'heaplearn',group:'Heap',label:'★ Learn: Heap',make:heapLearnModule},
  {id:'heap',group:'Heap',label:'Insert & extract',make:heapModule},
  {id:'heapify',group:'Heap',label:'Heapify',make:heapifyModule},
  {id:'subsets',group:'Backtracking',label:'Subsets',make:subsetsModule},
@@ -1781,7 +2064,7 @@ const MODULES=[
  {id:'heapsort',group:'Sorting',label:'Heapsort',make:heapsortModule},
  {id:'counting',group:'Sorting',label:'Counting sort',make:countingModule},
  {id:'radix',group:'Sorting',label:'Radix sort',make:radixModule}];
-let cur=null,mod=null,steps=[],idx=0,timer=null,curGroup='Trees';
+let cur=null,mod=null,steps=[],idx=0,timer=null,curGroup='Trees',lang='js';
 function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#btn-play').textContent='▶ Play';}}
 function render(){const s=steps[idx];if(!s)return;
   $('#stage').innerHTML=typeof s.view==='function'?s.view():s.view;$('#aux').innerHTML=s.aux;
@@ -1790,7 +2073,12 @@ function render(){const s=steps[idx];if(!s)return;
   $('#explain').textContent=s.explain;
   $('#counter').textContent=`Step ${idx+1} / ${steps.length}`;
   $('#progress-fill').style.width=(steps.length>1?idx/(steps.length-1)*100:100)+'%';
-  $('#code').innerHTML=mod.code.map((ln,i)=>`<span class="ln${i===s.line?' hot':''}">${esc(ln)}</span>`).join('');}
+  const codeLines=(lang==='py'&&mod.codePy)?mod.codePy:mod.code;
+  const hotLine=(lang==='py'&&mod.codePy)?s.linePy:s.line;
+  $('#code').innerHTML=codeLines.map((ln,i)=>`<span class="ln${i===hotLine?' hot':''}">${esc(ln)||' '}</span>`).join('');
+  const vw=$('#vars-wrap');if(vw){vw.hidden=!s.vars;
+    if(s.vars)$('#vars').innerHTML=varsHtml(s.vars,idx>0?steps[idx-1].vars:null);}
+  const lt=$('#lang-toggle');if(lt)lt.hidden=!mod.codePy;}
 function rebuild(){stopPlay();const inp={};
   mod.inputs().forEach(f=>{if(f.type!=='button'){const el=$('#in-'+f.id);inp[f.id]=el?el.value:f.val;}});
   try{steps=mod.build(inp);}catch(e){steps=[{view:'',aux:'',out:[],explain:'Could not build with those inputs — check the format.',line:0}];}
@@ -1798,7 +2086,7 @@ function rebuild(){stopPlay();const inp={};
 function selectModule(m){cur=m;mod=m.make();stopPlay();
   const st=ST[m.id];$('#st-title').textContent=st.t;
   $('#st-tags').innerHTML=`<span class="tag-pill">${esc(st.tag)}</span>`;
-  $('#st-body').innerHTML=st.body;
+  $('#st-body').innerHTML=st.body+(mod.teach?teachSection(mod.teach):'');
   $('#statement').open=innerWidth>=700;
   $('#inputs').innerHTML=mod.inputs().map(f=>f.type==='button'
     ?`<button class="btn" id="in-${f.id}">${esc(f.val)}</button>`
@@ -1841,6 +2129,10 @@ typeof document!=='undefined'&&addEventListener('keydown',e=>{if(/INPUT|TEXTAREA
   if(e.key==='ArrowRight')$('#btn-fwd').click();
   if(e.key==='ArrowLeft')$('#btn-back').click();});
 typeof document!=='undefined'&&addEventListener('resize',()=>{$('#statement').open=innerWidth>=700;});
+typeof document!=='undefined'&&document.querySelectorAll('#lang-toggle button').forEach(b=>
+  b.addEventListener('click',()=>{lang=b.dataset.lang;
+    document.querySelectorAll('#lang-toggle button').forEach(x=>x.classList.toggle('active',x===b));
+    render();}));
 if(typeof document!=='undefined'){renderNav();selectModule(MODULES[0]);}
 
 if(typeof module!=='undefined'){module.exports.MODULES=MODULES;module.exports.ST=ST;}
