@@ -15,8 +15,11 @@ padding:10px 16px;font-size:.95rem;font-weight:600;cursor:pointer;min-height:48p
 #groups .chip.active{background:var(--panel2);color:var(--accent);border-color:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
 main{display:grid;grid-template-columns:1fr;gap:0}
-@media(min-width:960px){main{grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
-#statement-card{grid-column:1/-1}#side-card{margin-top:12px;position:sticky;top:12px}}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start;
+grid-template-areas:"statement statement" "stage side" "code code"}
+#statement-card{grid-area:statement}#stage-card{grid-area:stage}
+#side-card{grid-area:side;margin-top:12px;position:sticky;top:12px}
+#code-card{grid-area:code}}
 details summary{cursor:pointer;font-size:1.15rem;font-weight:700;min-height:48px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tag-pill{font-size:.75rem;font-weight:700;background:var(--panel2);border:1px solid var(--border);color:var(--accent2);
 border-radius:999px;padding:3px 10px;text-transform:uppercase;letter-spacing:.05em}
@@ -73,7 +76,9 @@ background:#232d3d;border:1px solid var(--border);border-radius:10px;font-family
 padding:4px 12px;font-family:ui-monospace,Menlo,monospace;font-weight:700}
 #explain{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--accent);
 border-radius:10px;padding:12px 14px;min-height:56px}
-#side-card h3{margin:4px 0 10px;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#side-card h3,#code-card h3{margin:4px 0 10px;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#code-card h3{display:flex;align-items:center;gap:8px}
+#code-card #lang-toggle{margin-left:auto;float:none}
 #aux{min-height:70px;margin-bottom:16px}
 .stackbox{display:flex;flex-direction:column-reverse;gap:5px;max-width:230px}
 .qbox{display:flex;gap:5px;flex-wrap:wrap}
@@ -86,9 +91,20 @@ table.aux-t td,table.aux-t th{border:1px solid var(--border);padding:6px 10px;te
 table.aux-t th{color:var(--muted);font-weight:600}
 table.aux-t td.cur{background:var(--accent);color:#1a1405;font-weight:700}
 table.aux-t td.done{background:rgba(63,185,80,.22);color:#7ee787}
-#code{background:#0a0e14;border:1px solid var(--border);border-radius:10px;padding:12px;overflow-x:auto;
-font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.6;margin:0}
-#code .ln{display:block;padding:0 8px;border-radius:5px;white-space:pre}
+/* Code panel: full content width, every line visible, never any
+   horizontal scrolling. Font scales with viewport; pilot code is
+   formatted to short lines; soft-wrap with a hanging indent is the
+   last-resort fallback so no line is ever clipped. */
+#code{background:#0a0e14;border:1px solid var(--border);border-radius:10px;padding:12px 10px;
+overflow-x:hidden;max-width:100%;
+font-family:ui-monospace,Menlo,Consolas,monospace;
+font-size:clamp(11px,3.2vw,14px);line-height:1.6;margin:0}
+#code .ln{display:block;padding:0 4px 0 calc(4px + 2ch);text-indent:-2ch;
+border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){
+header,main,footer,#groups,#tabs{padding-left:12px;padding-right:12px}
+.card{padding:12px}
+#code{padding:10px 6px}}
 #code .ln.hot{background:rgba(240,180,41,.22);color:#ffd97a}
 footer{color:var(--muted);padding:18px 16px 30px;font-size:.9rem}
 .heap-flex{display:grid;grid-template-columns:1fr;gap:8px}

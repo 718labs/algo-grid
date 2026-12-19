@@ -1848,27 +1848,62 @@ function heapLearnModule(){return{
     complexity:'O(N log k) time, O(k) heap space. The pattern generalizes to merging k sorted streams/files where you cannot load everything into memory.'}]},
  code:[
   'class MinHeap {',
-  '  constructor() { this.h = []; }',
-  '  push(v) { this.h.push(v); this.#up(this.h.length - 1); }',
-  '  pop() { const top = this.h[0], last = this.h.pop();',
-  '    if (this.h.length) { this.h[0] = last; this.#down(0); }',
-  '    return top; }',
-  '  #up(i) { while (i > 0) { const p = (i - 1) >> 1;',
-  '      if (this.h[p] <= this.h[i]) break;',
-  '      [this.h[p], this.h[i]] = [this.h[i], this.h[p]]; i = p; } }',
-  '  #down(i) { for (;;) { let m = i; const l = 2*i+1, r = l+1;',
-  '      if (l < this.h.length && this.h[l] < this.h[m]) m = l;',
-  '      if (r < this.h.length && this.h[r] < this.h[m]) m = r;',
+  '  constructor() {',
+  '    this.h = [];',
+  '  }',
+  '  push(v) {',
+  '    this.h.push(v);',
+  '    this.#up(this.h.length - 1);',
+  '  }',
+  '  pop() {',
+  '    const top = this.h[0];',
+  '    const last = this.h.pop();',
+  '    if (this.h.length) {',
+  '      this.h[0] = last;',
+  '      this.#down(0);',
+  '    }',
+  '    return top;',
+  '  }',
+  '  #up(i) {',
+  '    while (i > 0) {',
+  '      const p = (i - 1) >> 1;',
+  '      if (this.h[p] <= this.h[i])',
+  '        break;',
+  '      [this.h[p], this.h[i]] =',
+  '        [this.h[i], this.h[p]];',
+  '      i = p;',
+  '    }',
+  '  }',
+  '  #down(i) {',
+  '    for (;;) {',
+  '      let m = i;',
+  '      const l = 2 * i + 1;',
+  '      const r = l + 1;',
+  '      if (l < this.h.length &&',
+  '          this.h[l] < this.h[m])',
+  '        m = l;',
+  '      if (r < this.h.length &&',
+  '          this.h[r] < this.h[m])',
+  '        m = r;',
   '      if (m === i) break;',
-  '      [this.h[i], this.h[m]] = [this.h[m], this.h[i]]; i = m; } }',
-  '  get size() { return this.h.length; }',
-  '  peek() { return this.h[0]; }',
+  '      [this.h[i], this.h[m]] =',
+  '        [this.h[m], this.h[i]];',
+  '      i = m;',
+  '    }',
+  '  }',
+  '  get size() {',
+  '    return this.h.length;',
+  '  }',
+  '  peek() {',
+  '    return this.h[0];',
+  '  }',
   '}',
   'function kthLargest(nums, k) {',
   '  const heap = new MinHeap();',
   '  for (const num of nums) {',
   '    heap.push(num);',
-  '    if (heap.size > k) heap.pop();',
+  '    if (heap.size > k)',
+  '      heap.pop();',
   '  }',
   '  return heap.peek();',
   '}'],
@@ -1876,12 +1911,12 @@ function heapLearnModule(){return{
   'import heapq',
   '',
   'def kth_largest(nums, k):',
-  '    heap = []          # min-heap, never bigger than k',
+  '    heap = []  # min-heap, size <= k',
   '    for num in nums:',
   '        heapq.heappush(heap, num)',
   '        if len(heap) > k:',
   '            heapq.heappop(heap)',
-  '    return heap[0]     # smallest of the top k = kth largest'],
+  '    return heap[0]  # kth largest'],
  build(inp){
   const nums=parseNums(inp.nums,[3,2,1,5,6,4]).slice(0,10);
   const k=Math.max(1,Math.min(+inp.k||2,nums.length));
@@ -1895,33 +1930,33 @@ function heapLearnModule(){return{
       +'<p class="sort-label">min-heap (top-'+k+' so far)</p>'+heapView(heap,{cur}),
     aux:heap.length?chips([...heap].sort((a,b)=>b-a)):'<p class="aux-empty">(empty)</p>',
     out:[],explain,line,linePy,lines:{js:line,py:linePy},vars:vars(extra)});
-  snap(`Goal: the ${k===1?'largest':k+'th largest'} of ${fmtArr(nums)}, without sorting everything. Keep a min-heap holding only the top ${k} seen so far — its root will be the answer.`,18,3,null);
+  snap(`Goal: the ${k===1?'largest':k+'th largest'} of ${fmtArr(nums)}, without sorting everything. Keep a min-heap holding only the top ${k} seen so far — its root will be the answer.`,52,3,null);
   nums.forEach((n,i)=>{num=n;curI=i;
-    snap(`num = ${n}. Push it into the heap.`,20,5,null);
+    snap(`num = ${n}. Push it into the heap.`,54,5,null);
     heap.push(n);let j=heap.length-1;
-    snap(`Appended ${n} at index ${j} (the only spot keeping the tree complete). Now bubble up: compare with parent index ${(j-1)>>1}.`,2,5,j);
+    snap(`Appended ${n} at index ${j} (the only spot keeping the tree complete). Now bubble up: compare with parent index ${(j-1)>>1}.`,6,5,j);
     while(j>0){const p=(j-1)>>1;
-      if(heap[p]<=heap[j]){snap(`Parent ${heap[p]} ≤ ${heap[j]} — heap property holds. Push done.`,7,5,j);break;}
+      if(heap[p]<=heap[j]){snap(`Parent ${heap[p]} ≤ ${heap[j]} — heap property holds. Push done.`,20,5,j);break;}
       [heap[p],heap[j]]=[heap[j],heap[p]];
-      snap(`Parent was bigger — swap. ${n} rises to index ${p}.`,8,5,p,[['i (bubbling)',String(p)],['parent',String((p-1)>>1)]]);
+      snap(`Parent was bigger — swap. ${n} rises to index ${p}.`,22,5,p,[['i (bubbling)',String(p)],['parent',String((p-1)>>1)]]);
       j=p;
-      if(j===0)snap(`${n} reached the root — it is now the minimum of the heap.`,6,5,0);}
+      if(j===0)snap(`${n} reached the root — it is now the minimum of the heap.`,18,5,0);}
     if(heap.length>k){
-      snap(`Heap size ${heap.length} > k=${k}: one element too many. Pop the minimum (${heap[0]}) — it just fell out of the top ${k}.`,21,7,0);
+      snap(`Heap size ${heap.length} > k=${k}: one element too many. Pop the minimum (${heap[0]}) — it just fell out of the top ${k}.`,55,7,0);
       const top=heap[0],last=heap.pop();
       if(heap.length){heap[0]=last;
-        snap(`Removed ${top}; last element ${last} moves to the root. Bubble down to restore order.`,4,7,0,[['popped',String(top)]]);
+        snap(`Removed ${top}; last element ${last} moves to the root. Bubble down to restore order.`,12,7,0,[['popped',String(top)]]);
         let d=0;for(;;){let m=d;const l=2*d+1,r=l+1;
           if(l<heap.length&&heap[l]<heap[m])m=l;
           if(r<heap.length&&heap[r]<heap[m])m=r;
-          if(m===d){snap(`${heap[d]} ≤ its children — heap property restored. Root ${heap[0]} is the current ${k}th largest.`,12,7,d);break;}
-          snap(`Smaller child is ${heap[m]} at index ${m} — swap ${heap[d]} down with it.`,13,7,d,[['i (bubbling)',String(d)],['smaller child',String(m)]]);
+          if(m===d){snap(`${heap[d]} ≤ its children — heap property restored. Root ${heap[0]} is the current ${k}th largest.`,38,7,d);break;}
+          snap(`Smaller child is ${heap[m]} at index ${m} — swap ${heap[d]} down with it.`,39,7,d,[['i (bubbling)',String(d)],['smaller child',String(m)]]);
           [heap[d],heap[m]]=[heap[m],heap[d]];d=m;}}
     } else {
-      snap(`Heap size ${heap.length} ≤ k=${k} — keep everything so far. Root ${heap[0]} is the current ${k}th largest.`,21,6,0);
+      snap(`Heap size ${heap.length} ≤ k=${k} — keep everything so far. Root ${heap[0]} is the current ${k}th largest.`,55,6,0);
     }});
   num=null;curI=nums.length;
-  snap(`Done. The heap holds the top ${k}: ${fmtArr([...heap].sort((a,b)=>b-a))}. Its root, ${heap[0]}, is the ${k}th largest — answer ${heap[0]}. We never sorted ${fmtArr(nums)} and never held more than ${k+1} values.`,23,8,0,[['answer',String(heap[0])]]);
+  snap(`Done. The heap holds the top ${k}: ${fmtArr([...heap].sort((a,b)=>b-a))}. Its root, ${heap[0]}, is the ${k}th largest — answer ${heap[0]}. We never sorted ${fmtArr(nums)} and never held more than ${k+1} values.`,58,8,0,[['answer',String(heap[0])]]);
   steps[steps.length-1].out=[heap[0]];
   return steps;}};}
 
@@ -1979,17 +2014,20 @@ function listLearnModule(){return{
     complexity:'O(n+m) time, O(1) extra space. This merge step is also the engine inside Merge K Sorted Lists (Heap pilot) and mergesort on lists.'}]},
  code:[
   'class ListNode {',
-  '  constructor(val) { this.val = val; this.next = null; }',
+  '  constructor(val) {',
+  '    this.val = val;',
+  '    this.next = null;',
+  '  }',
   '}',
   'function reverseList(head) {',
   '  let prev = null, curr = head;',
   '  while (curr) {',
-  '    const next = curr.next;  // save before overwriting',
-  '    curr.next = prev;        // flip the arrow',
-  '    prev = curr;             // advance prev',
-  '    curr = next;             // advance curr',
+  '    const next = curr.next; // save',
+  '    curr.next = prev; // flip arrow',
+  '    prev = curr; // advance prev',
+  '    curr = next; // advance curr',
   '  }',
-  '  return prev;               // new head',
+  '  return prev; // new head',
   '}'],
  codePy:[
   'class ListNode:',
@@ -2000,11 +2038,11 @@ function listLearnModule(){return{
   'def reverse_list(head):',
   '    prev, curr = None, head',
   '    while curr:',
-  '        nxt = curr.next   # save before overwriting',
-  '        curr.next = prev  # flip the arrow',
-  '        prev = curr       # advance prev',
-  '        curr = nxt        # advance curr',
-  '    return prev           # new head'],
+  '        nxt = curr.next  # save it',
+  '        curr.next = prev  # flip',
+  '        prev = curr  # advance prev',
+  '        curr = nxt  # advance curr',
+  '    return prev  # new head'],
  build(inp){
   const a=parseNums(inp.arr,[1,2,3,4,5]).slice(0,8);
   const nxt=a.map((_,i)=>i+1<a.length?i+1:-1);
@@ -2025,18 +2063,18 @@ function listLearnModule(){return{
     aux:`<p class="aux-empty">reversed so far (from prev)</p><p>${esc(chain(prev))}</p><p class="aux-empty">still to do (from curr)</p><p>${esc(chain(curr))}</p>`,
     out:[],explain,line,linePy,lines:{js:line,py:linePy},
     vars:[['head',name(a.length?0:-1)],['prev',name(prev)],['curr',name(curr)],['next',name(next)]]});
-  snap(`Reverse ${a.join(' → ')} in place. prev starts null (the reversed part is empty), curr at the head. Watch the arrows between nodes flip one at a time.`,4,6);
+  snap(`Reverse ${a.join(' → ')} in place. prev starts null (the reversed part is empty), curr at the head. Watch the arrows between nodes flip one at a time.`,7,6);
   while(curr>=0){
     next=nxt[curr];
-    snap(`Save next = ${name(next)} BEFORE touching curr.next — overwrite it first and the rest of the list is unreachable forever.`,6,8);
+    snap(`Save next = ${name(next)} BEFORE touching curr.next — overwrite it first and the rest of the list is unreachable forever.`,9,8);
     nxt[curr]=prev;
-    snap(`Flip: node(${a[curr]}).next now points to ${name(prev)}. ${a[curr]} joins the reversed chain: ${chain(curr)}.`,7,9);
+    snap(`Flip: node(${a[curr]}).next now points to ${name(prev)}. ${a[curr]} joins the reversed chain: ${chain(curr)}.`,10,9);
     prev=curr;
-    snap(`Advance prev onto node(${a[prev]}). It is the head of the reversed part now.`,8,10);
+    snap(`Advance prev onto node(${a[prev]}). It is the head of the reversed part now.`,11,10);
     curr=next;next=-1;
-    snap(curr>=0?`Advance curr to node(${a[curr]}). Loop: save, flip, advance.`:'Advance curr to null — nothing left to flip. The loop ends.',9,11);
+    snap(curr>=0?`Advance curr to node(${a[curr]}). Loop: save, flip, advance.`:'Advance curr to null — nothing left to flip. The loop ends.',12,11);
   }
-  snap(`curr is null; prev (${name(prev)}) is the new head. Reversed: ${chain(prev)}. O(n) time, O(1) extra space — no new nodes were created.`,11,12);
+  snap(`curr is null; prev (${name(prev)}) is the new head. Reversed: ${chain(prev)}. O(n) time, O(1) extra space — no new nodes were created.`,14,12);
   steps[steps.length-1].out=chain(prev).replace(' → null','').split(' → ').map(Number);
   return steps;}};}
 

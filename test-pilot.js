@@ -86,3 +86,26 @@ assert.ok(heapMod.teach.trick && /O\(n\)/.test(heapMod.teach.trick.body),
 const listMod = MODULES.find(m => m.id === 'listlearn').make();
 assert.ok(!listMod.teach.trick, 'no forced trick on linked list');
 console.log('trick callouts + language structure OK');
+
+// code panel: full-width card, no horizontal scrolling, short pilot lines
+const fs = require('fs');
+const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+const css = fs.readFileSync(__dirname + '/style.css', 'utf8');
+assert.ok(html.includes('id="code-card"'), 'code lives in its own full-width card');
+assert.ok(!/id="side-card"[\s\S]*?id="code"/.test(html.split('id="code-card"')[0].split('id="side-card"')[1] || ''),
+  'code is not inside the narrow side card');
+assert.ok(/grid-template-areas:[^}]*"code code"/.test(css), 'desktop: code spans full width');
+assert.ok(/#code\{[^}]*overflow-x:hidden/.test(css), 'code panel never scrolls horizontally');
+assert.ok(/#code \.ln\{[^}]*white-space:pre-wrap/.test(css), 'soft-wrap fallback, nothing clipped');
+assert.ok(html.includes('style.css?v=7') && html.includes('app.js?v=7'), 'assets cache-busted to v7');
+for (const id of ['heaplearn', 'listlearn']) {
+  const mod = MODULES.find(m => m.id === id).make();
+  for (const [lang, code] of [['js', mod.code], ['py', mod.codePy]]) {
+    const max = Math.max(...code.map(l => l.length));
+    // 360px phone: ~288px usable in the code card; at the 11.5px clamp
+    // floor a mono char is ~6.9px, so <=41 chars fits with no wrap.
+    assert.ok(max <= 41, `${id} ${lang} longest line ${max} chars fits 360px phone`);
+    console.log(`${id} ${lang}: longest code line ${max} chars`);
+  }
+}
+console.log('code panel layout checks OK');
