@@ -4,7 +4,7 @@
 const assert = require('assert');
 const { MODULES, ST } = require('./app.js');
 
-assert.strictEqual(MODULES.length, 55, '45 existing + 10 learn modules');
+assert.strictEqual(MODULES.length, 56, '46 visualizers + 10 learn modules');
 for (const m of MODULES) assert.ok(ST[m.id], `statement exists for ${m.id}`);
 
 const LEARN=['treeslearn','graphslearn','arrayslearn','listlearn','stacklearn','heaplearn','backtracklearn','hashlearn','stringslearn','sortlearn'];
@@ -114,7 +114,7 @@ assert.ok(appJs.includes('scrollHotLine'), 'executing line auto-scrolls into vie
 assert.ok(appJs.includes("querySelector('.ln.hot')"), 'auto-scroll targets highlighted line');
 assert.ok(/#code\{[^}]*overflow-x:hidden/.test(css), 'code panel never scrolls horizontally');
 assert.ok(/#code \.ln\{[^}]*white-space:pre-wrap/.test(css), 'soft-wrap fallback, nothing clipped');
-assert.ok(html.includes('style.css?v=10') && html.includes('app.js?v=10'), 'assets cache-busted to v10');
+assert.ok(html.includes('style.css?v=11') && html.includes('app.js?v=11'), 'assets cache-busted to v11');
 for (const id of LEARN) {
   const mod = MODULES.find(m => m.id === id).make();
   for (const [lang, code] of [['js', mod.code], ['py', mod.codePy]]) {
@@ -126,6 +126,38 @@ for (const id of LEARN) {
   }
 }
 console.log('code panel layout checks OK');
+
+// functional reverse variant: correctness, honest O(n^2) walk count, line ranges
+const rfn = MODULES.find(m => m.id === 'reversefn');
+assert.ok(rfn && rfn.group === 'Lists', 'reversefn registered in Lists');
+const rfnMod = rfn.make();
+assert.deepStrictEqual(rfnMod.langs, ['js','py'], 'reversefn JS+Python');
+for (const [lang, code] of [['js', rfnMod.code], ['py', rfnMod.codePy]])
+  for (const ln of code)
+    assert.ok(ln.length <= 41, `reversefn ${lang} line ${ln.length} chars: ${ln}`);
+assert.ok(rfnMod.codePy.join('\n').includes('def prepend') &&
+          rfnMod.codePy.join('\n').includes('def unprepend') &&
+          rfnMod.codePy.join('\n').includes('def append') &&
+          rfnMod.codePy.join('\n').includes('def reverse'),
+  'reversefn Python shows both primitives + append + reverse');
+let rsteps = rfnMod.build({ arr: '1,2,3,4,5' });
+assert.deepStrictEqual(rsteps[rsteps.length - 1].out, [5,4,3,2,1],
+  'functional reverse result');
+assert.ok(/O\(n²\)/.test(rsteps[rsteps.length - 1].explain),
+  'functional reverse states O(n²) honestly');
+assert.ok(/accumulator/.test(rsteps[rsteps.length - 1].explain),
+  'functional reverse names accumulator bridge');
+rsteps.forEach((s, i) => {
+  assert.ok(s.line >= 0 && s.line < rfnMod.code.length, `reversefn step ${i} JS line`);
+  assert.ok(s.linePy >= 0 && s.linePy < rfnMod.codePy.length, `reversefn step ${i} Py line`);
+  assert.deepStrictEqual(Object.keys(s.lines).sort(), ['js','py'],
+    `reversefn step ${i} lines map`);
+  assert.ok(Array.isArray(s.vars) && s.vars.length >= 4, `reversefn step ${i} vars`);
+  assert.ok(!/undefined|NaN/.test(s.explain), `reversefn step ${i} narration clean`);
+});
+rsteps = rfnMod.build({ arr: '7' });
+assert.deepStrictEqual(rsteps[rsteps.length - 1].out, [7], 'functional reverse single');
+console.log('functional reverse variant OK');
 
 // every group has a Learn module
 for (const g of [...new Set(MODULES.map(m=>m.group))])

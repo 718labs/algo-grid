@@ -3,9 +3,9 @@
 Data-structure & traversal visualizer — sibling to DP Grid.
 Live: https://718labs.github.io/algo-grid/
 
-47 modules (45 visualizers + 2 teaching pilots): tree traversals (pre/in/post/level) with live call stack & queue,
+56 modules (46 visualizers + 10 teaching modules): tree traversals (pre/in/post/level) with live call stack & queue,
 BST search/insert, graph BFS/DFS/Dijkstra/topological sort, two pointers,
-sliding window, binary search, linked-list reversal, fast & slow pointers,
+sliding window, binary search, linked-list reversal (pointer-flip, plus functional prepend/unprepend variant), fast & slow pointers,
 valid parentheses, monotonic stack, queue from two stacks, heap
 insert/extract and heapify, plus a Backtracking group:
 subsets, permutations, combination sum, N-Queens, word search and
@@ -44,10 +44,10 @@ step lines{lang:i} maps) so a third language can slot in without redesign.
 
 Full rollout (Dec 19, 2026): every group now has a ★ Learn module —
 Trees, Graphs, Arrays, Lists, Stack & Queue, Heap, Backtracking,
-Hashing & Tries, Strings, Sorting (55 modules total). Each: concept +
+Hashing & Tries, Strings, Sorting (56 modules total). Each: concept +
 diagram + costs, recognition patterns with concrete problem wording,
 "In your language" Python-vs-JS note, accordion problems ordered
 easy→hard with brute-force AND optimized solution code in JS and
 Python (language toggle), debugger stepping with variables panel.
 Debugger layout: desktop sticky code panel beside stage; mobile fixed
-step toolbar + bounded auto-centering code panel. Assets v9.
+step toolbar + bounded auto-centering code panel. Assets v11.

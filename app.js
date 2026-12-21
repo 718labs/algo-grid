@@ -263,6 +263,7 @@ twopointer:{t:'Two Pointers — Pair Sum',tag:'Array · Easy',body:`<p><b>Proble
 sliding:{t:'Sliding Window — Max Sum of k',tag:'Array · Easy',body:`<p><b>Problem.</b> Maximum sum of any <b>k consecutive</b> elements. Slide a fixed window: add the entering element, subtract the leaving one — O(1) per move instead of re-summing.</p><p><b>Example.</b> <code>[2,1,5,1,3,2]</code>, k=3 → window <code>[5,1,3]</code> sums to 9.</p><p><b>Recognize it:</b> "subarray/substring of length k", longest with a constraint, at-most-K problems.</p><p><b>Complexity:</b> O(n) time, O(1) space.</p>`},
 binsearch:{t:'Binary Search',tag:'Array · Easy',body:`<p><b>Problem.</b> Find a target in a sorted array by halving the search range each step: compare with the middle, discard the half that cannot contain it.</p><p><b>Example.</b> Searching 7 in 11 elements takes at most 4 comparisons.</p><p><b>Recognize it:</b> sorted anything; also "search on the answer" (minimum feasible X) when feasibility is monotonic.</p><p><b>Complexity:</b> O(log n) time, O(1) space.</p>`},
 reverse:{t:'Reverse a Linked List',tag:'Linked List · Easy',body:`<p><b>Problem.</b> Flip every next pointer in place with three pointers — <b>prev, curr, next</b>. Save next before overwriting it; that ordering is the whole trick.</p><p><b>Example.</b> <code>1→2→3</code> becomes <code>3→2→1</code>.</p><p><b>Recognize it:</b> reverse in groups of k, palindrome list, reorder list — all start here.</p><p><b>Complexity:</b> O(n) time, O(1) space.</p>`},
+reversefn:{t:'Reverse a Linked List — Functional (prepend / unprepend)',tag:'Linked List · Easy · variant',body:`<p><b>Problem.</b> Given the head of a singly linked list, return a <b>new</b> list with the same values in reverse order. This variant never flips a pointer in place. It builds the answer from two primitives: <b>prepend(val, lst)</b> puts a value on the front in O(1), and <b>unprepend(lst)</b> takes a list apart into its first value and the rest.</p><p><b>The idea in one sentence:</b> reverse(lst) = append(first, reverse(rest)). Take the first element off, reverse everything after it, then put that first element at the end. Append is built from the same primitives: walk to the end, drop the value there, rebuild on the way back.</p><p><b>Example.</b> <code>1→2→3→4→5</code> becomes <code>5→4→3→2→1</code>, and the original list is untouched — every node in the answer is new.</p><p><b>Why learn it this way:</b> there is no prev/curr/next bookkeeping to lose track of. A list is either empty, or a first element plus the rest, and every operation here is those two moves composed. Understand this first; optimize second.</p><p><b>Complexity, honestly:</b> append walks the whole list, so append is O(n), and reverse calls it once per element: <b>O(n²) time</b>, O(n) new nodes plus O(n) call stack. The pointer-flipping module next door is O(n) time and O(1) space. The bridge between them is an <b>accumulator</b>: prepend each element onto a growing answer as you walk forward — prepending is O(1), so that version is O(n), and it is the same walk the iterative flip performs.</p>`},
 fastslow:{t:'Fast & Slow Pointers',tag:'Linked List · Easy',body:`<p><b>Problem.</b> Two pointers, one moving twice as fast. When fast reaches the end, slow is at the <b>middle</b>. If there's a <b>cycle</b>, fast laps slow and they collide (Floyd's algorithm).</p><p><b>Example.</b> On a 7-node list slow stops at node 4; on a cycle they meet inside the loop.</p><p><b>Recognize it:</b> middle of list, cycle detection, happy number, duplicate in array.</p><p><b>Complexity:</b> O(n) time, O(1) space — no visited set needed.</p>`},
 parens:{t:'Valid Parentheses',tag:'Stack · Easy',body:`<p><b>Problem.</b> Brackets must close in reverse order of opening — exactly stack behavior. Push openers; on a closer, the top of the stack must be its match.</p><p><b>Example.</b> <code>"({[]})"</code> valid; <code>"([)]"</code> invalid at the <code>)</code>.</p><p><b>Recognize it:</b> nesting, matching pairs, expression parsing, directory path simplification.</p><p><b>Complexity:</b> O(n) time and space.</p>`},
 monotonic:{t:'Monotonic Stack — Next Greater',tag:'Stack · Medium',body:`<p><b>Problem.</b> For each element find the next larger one to its right. Keep a stack of indices with <b>decreasing</b> values; a new element pops and answers everything smaller than it.</p><p><b>Example.</b> <code>[2,1,2,4,3]</code> → <code>[4,2,4,-1,-1]</code>.</p><p><b>Recognize it:</b> next greater/smaller, daily temperatures, largest rectangle in histogram, stock span.</p><p><b>Complexity:</b> O(n) — each index pushed/popped once.</p>`},
@@ -509,6 +510,100 @@ function reverseModule(){return{inputs:()=>[{id:'arr',label:'List values',val:'1
   steps.push({view:listHtml([...a].reverse(),{done:new Set(a.map((_,i)=>i))}),
     aux:'<p class="aux-empty">prev is the new head</p>',out:[...a].reverse(),
     explain:`curr is null; prev (${a[a.length-1]}) is the new head. Reversed: ${[...a].reverse().join(' → ')}.`,line:6});
+  return steps;}};}
+function reverseFnModule(){return{langs:['js','py'],
+ inputs:()=>[{id:'arr',label:'List values',val:'1,2,3,4,5'}],
+ auxTitle:'Call stack — frames waiting to append',
+ code:['const EMPTY = null;',
+  'function prepend(val, lst) {',
+  '  return {val, next: lst};',
+  '}',
+  'function unprepend(lst) {',
+  '  return [lst.val, lst.next];',
+  '}',
+  'function append(value, lst) {',
+  '  if (!lst)',
+  '    return prepend(value, EMPTY);',
+  '  const [first, rest] =',
+  '    unprepend(lst);',
+  '  return prepend(first,',
+  '    append(value, rest));',
+  '}',
+  'function reverse(lst) {',
+  '  if (!lst) return EMPTY;',
+  '  const [first, rest] =',
+  '    unprepend(lst);',
+  '  return append(first,',
+  '    reverse(rest));',
+  '}'],
+ codePy:['EMPTY = None',
+  '',
+  'class Node:',
+  '    def __init__(self, val,',
+  '                 nxt=None):',
+  '        self.val = val',
+  '        self.next = nxt',
+  '',
+  'def prepend(val, lst):',
+  '    return Node(val, lst)',
+  '',
+  'def unprepend(lst):',
+  '    return lst.val, lst.next',
+  '',
+  'def append(value, lst):',
+  '    if lst is EMPTY:',
+  '        return prepend(value,',
+  '                       EMPTY)',
+  '    first, rest = unprepend(lst)',
+  '    return prepend(first,',
+  '        append(value, rest))',
+  '',
+  'def reverse(lst):',
+  '    if lst is EMPTY:',
+  '        return EMPTY',
+  '    first, rest = unprepend(lst)',
+  '    return append(first,',
+  '                  reverse(rest))'],
+ build(inp){const a=parseNums(inp.arr,[1,2,3,4,5]).slice(0,7);
+  const steps=[];let walks=0;
+  const fmt=xs=>xs.length?xs.join(' → ')+' → null':'(empty)';
+  const snap=(viewVals,frames,explain,line,linePy,vars,out)=>{
+    steps.push({view:listHtml(viewVals,{done:new Set(viewVals.map((_,i)=>i))}),
+      aux:stackHtml(frames,'call stack')+
+        `<p class="aux-empty">append walks so far: ${walks}</p>`,
+      out:out||[],explain,line,linePy,lines:{js:line,py:linePy},vars});};
+  snap(a,[],`Reverse ${fmt(a)} by taking it apart, not by flipping pointers. Two primitives do all the work: prepend puts a value on the front in O(1); unprepend splits a list into first + rest. The original list is never mutated.`,
+    15,22,[['lst',fmt(a)],['first','—'],['rest','—'],['append walks','0']]);
+  const frames=[];
+  for(let i=0;i<a.length;i++){
+    frames.push(`append(${a[i]}, reverse(rest))`);
+    snap(a.slice(i),[...frames],
+      `unprepend: first = ${a[i]}, rest = ${fmt(a.slice(i+1))}. This frame now waits: reverse the rest first, then append ${a[i]} at the end.`,
+      17,25,[['lst',fmt(a.slice(i))],['first',String(a[i])],
+        ['rest',fmt(a.slice(i+1))],['append walks',String(walks)]]);
+  }
+  snap([], [...frames],
+    'Base case: reverse(empty) returns EMPTY. Now the stack unwinds, and each waiting frame appends its first element to the end of the reversed rest.',
+    16,23,[['lst','(empty)'],['first','—'],['rest','—'],
+      ['append walks',String(walks)]]);
+  let result=[];
+  for(let i=a.length-1;i>=0;i--){
+    const before=[...result];walks+=before.length;
+    result=[...result,a[i]];frames.pop();
+    snap(result,[...frames],
+      before.length===0
+        ?`append(${a[i]}, empty): nothing to walk, prepend onto EMPTY. Reversed so far: ${fmt(result)}.`
+        :`append(${a[i]}, ${fmt(before)}): append must walk all ${before.length} node(s) to reach the end, then rebuild. That walk is the O(n) inside every level. Reversed so far: ${fmt(result)}.`,
+      19,26,[['appending',String(a[i])],['onto',fmt(before)],
+        ['result',fmt(result)],['append walks',String(walks)]],
+      i===0?result:[]);
+  }
+  const n=a.length;
+  snap(result,[],
+    `Done: ${fmt(result)}. Total append walks: ${walks} = 0+1+…+${Math.max(n-1,0)} for n=${n} — that sum is O(n²). Correct and easy to picture, but slower than flipping pointers. Next step: prepend each element onto an accumulator while walking forward. Prepend is O(1), so that version is O(n) — the same walk, building at the front instead of the back.`,
+    19,26,[['result',fmt(result)],['append walks',String(walks)],
+      ['time','O(n²)'],['extra space','O(n) nodes + stack']],
+    result);
   return steps;}};}
 function fastSlowModule(){return{inputs:()=>[
   {id:'arr',label:'List values',val:'1,2,3,4,5,6,7'},
@@ -2253,7 +2348,7 @@ function listLearnModule(){return{
      '        curr = nxt',
      '    return prev'
     ]},
-    complexity:'O(n) time, O(1) extra space iterative. Recursive version is O(n) time but O(n) call-stack space — say so before they ask.'},
+    complexity:'O(n) time, O(1) extra space iterative. Recursive version is O(n) time but O(n) call-stack space — say so before they ask. If pointer bookkeeping is what trips you up, learn the functional prepend/unprepend variant first (Lists group, "Reverse list (functional)"): easier to picture, builds a new list, O(n²) because append walks — then optimize from understanding.'},
    {title:'Linked List Cycle',diff:'Easy',
     statement:'Given the head of a linked list, determine whether following <code>next</code> pointers ever loops back to a node already visited.',
     examples:['3→2→0→-4, tail points back to node 2 → true','1→2, tail points back to node 1 → true','1 → null → false'],
@@ -5823,6 +5918,7 @@ const MODULES=[
  {id:'binsearch',group:'Arrays',label:'Binary search',make:binSearchModule},
  {id:'listlearn',group:'Lists',label:'★ Learn: Linked List',make:listLearnModule},
  {id:'reverse',group:'Lists',label:'Reverse list',make:reverseModule},
+ {id:'reversefn',group:'Lists',label:'Reverse list (functional)',make:reverseFnModule},
  {id:'fastslow',group:'Lists',label:'Fast & slow',make:fastSlowModule},
  {id:'stacklearn',group:'Stack & Queue',label:'★ Learn: Stack & Queue',make:stackLearnModule},
  {id:'parens',group:'Stack & Queue',label:'Valid parentheses',make:parensModule},
